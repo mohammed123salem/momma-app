@@ -1,0 +1,57 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:momma_app/data/mock_products.dart';
+import 'package:momma_app/l10n/strings.dart';
+import 'package:momma_app/models/models.dart';
+import 'package:momma_app/screens/orders/order_timeline.dart';
+import 'package:momma_app/services/app_exception.dart';
+import 'package:momma_app/theme/app_theme.dart';
+import 'package:momma_app/utils/product_search.dart';
+
+// شغّل الفحوصات بالأمر: flutter test
+// هدول ما بيحتاجوا Firebase، لأن المنطق المهم معزول عنه.
+void main() {
+  test('every text has English and Arabic', () {
+    strings.forEach((key, pair) {
+      expect(pair.length, 2, reason: key);
+      expect(pair.every((text) => text.isNotEmpty), isTrue, reason: key);
+    });
+  });
+
+  test('search in both languages, price filter and sort', () {
+    List<String> ids(ProductFilter filter) =>
+        searchProducts(mockProducts, filter).map((p) => p.id).toList();
+    expect(ids(const ProductFilter(query: 'dress')).length, 2);
+    expect(ids(const ProductFilter(query: 'فساتين')).length, 2);
+    expect(ids(const ProductFilter(query: 'احذيه')), ['court_sneakers']);
+    expect(
+      ids(const ProductFilter(maxPrice: 30, sort: SortBy.priceLow)),
+      ['tassel_scarf', 'canvas_tote', 'stitch_tee'],
+    );
+  });
+
+  test('an order keeps the price paid', () {
+    final item = CartItem(product: mockProducts[0], size: 'M', quantity: 2);
+    final copy = CartItem.fromOrderMap(item.toOrderMap());
+    expect(copy.total, 128);
+    expect(copy.product.nameAr, mockProducts[0].nameAr);
+  });
+
+  test('every error has a message', () {
+    expect(strings.containsKey(toAppException('x').messageKey), isTrue);
+  });
+
+  testWidgets('order timeline shows three steps', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(AppColors.light, Brightness.light),
+        home: const Scaffold(
+          body: OrderTimeline(status: OrderStatus.onTheWay),
+        ),
+      ),
+    );
+    expect(find.text('Preparing'), findsOneWidget);
+    expect(find.text('On the way'), findsOneWidget);
+    expect(find.text('Delivered'), findsOneWidget);
+  });
+}

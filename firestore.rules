@@ -1,0 +1,63 @@
+rules_version = '2';
+
+// قواعد الحماية. بتشتغل على سيرفر Google، فما حدا بيقدر يتجاوزها
+// حتى لو عدّل التطبيق. أي إشي مش مسموح هون صراحة، ممنوع.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // الحقول اللي تغيرت بالتعديل.
+    function changed() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // المنتجات: المسجلين بيقرأوا، والمدير بس بيعدّل.
+    match /products/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // كل مستخدم بيوصل لمستنده هو بس.
+    match /users/{uid} {
+      function validUser() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['name', 'phone', 'address', 'favorites', 'cart'])
+          && d.name is string && d.name.size() <= 100
+          && d.phone is string && d.phone.size() <= 40
+          && d.address is string && d.address.size() <= 300
+          && d.favorites is list && d.favorites.size() <= 500
+          && d.cart is list && d.cart.size() <= 50;
+      }
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid && validUser();
+    }
+
+    match /orders/{id} {
+      allow read: if signedIn()
+        && (resource.data.userId == request.auth.uid || isAdmin());
+
+      // إنشاء الطلب وإلغاؤه وتقييمه من سيرفر الـ API بس، لأنه بيتحقق من السعر.
+      // السيرفر بيتجاوز هاي القواعد، فما في داعي نسمحله هون.
+      allow create, delete: if false;
+
+      // المدير بيغيّر الحالة بس.
+      allow update: if isAdmin()
+        && changed().hasOnly(['status'])
+        && request.resource.data.status in
+          ['preparing', 'onTheWay', 'delivered', 'cancelled'];
+    }
+
+    // المدير بينضاف من Firebase Console بس، مش من التطبيق.
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+    }
+  }
+}

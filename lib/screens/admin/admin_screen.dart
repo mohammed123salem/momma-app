@@ -1,0 +1,141 @@
+import 'package:flutter/material.dart';
+
+import '../../l10n/strings.dart';
+import '../../models/models.dart';
+import '../../services/app_exception.dart';
+import '../../services/store_service.dart';
+import '../../theme/app_theme.dart';
+import '../../utils/helpers.dart';
+import '../../widgets/common.dart';
+import '../orders/orders_screen.dart';
+
+// شاشة المدير: رفع المنتجات، ومتابعة طلبات كل الزبائن.
+class AdminScreen extends StatefulWidget {
+  const AdminScreen({super.key});
+
+  @override
+  State<AdminScreen> createState() => _AdminScreenState();
+}
+
+class _AdminScreenState extends State<AdminScreen> {
+  late Stream<List<ShopOrder>> _orders = StoreService.instance.watchAllOrders();
+  bool _uploading = false;
+
+  Future<void> _upload() async {
+    setState(() => _uploading = true);
+    var message = 'admin_seeded';
+    try {
+      await StoreService.instance.uploadSampleProducts();
+    } on AppException catch (e) {
+      message = e.messageKey;
+    }
+    if (!mounted) return;
+    setState(() => _uploading = false);
+    showMessage(context, context.tr(message));
+  }
+
+  Future<void> _setStatus(ShopOrder order, OrderStatus status) async {
+    try {
+      // ما في داعي لـ setState: الـ Stream بيجيب الحالة الجديدة لحاله.
+      await StoreService.instance.setOrderStatus(order, status);
+    } on AppException catch (e) {
+      if (mounted) showMessage(context, context.tr(e.messageKey));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            PageHeader(title: context.tr('admin')),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppButton(
+                    label: context.tr('admin_seed'),
+                    outlined: true,
+                    loading: _uploading,
+                    onPressed: _upload,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    context.tr('admin_seed_text'),
+                    style: context.text.small,
+                  ),
+                  const SizedBox(height: 20),
+                  Text(context.tr('admin_orders'), style: context.text.h2),
+                ],
+              ),
+            ),
+            Expanded(
+              child: OrdersStream(
+                stream: _orders,
+                onRetry: () => setState(
+                  () => _orders = StoreService.instance.watchAllOrders(),
+                ),
+                itemBuilder: _buildOrder,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOrder(ShopOrder order) {
+    final contact = [order.customer, order.phone, order.address]
+        .where((text) => text.isNotEmpty)
+        .join('\n');
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: context.colors.line, width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  context.tr('order_id', {'id': order.id}),
+                  style: context.text.item,
+                ),
+              ),
+              Text(money(order.total), style: context.text.price),
+            ],
+          ),
+          Text(context.date(order.date), style: context.text.small),
+          const SizedBox(height: 8),
+          Text(contact, style: context.text.small),
+          const SizedBox(height: 8),
+          for (final item in order.items)
+            Text(
+              '${item.quantity} × ${context.productName(item.product)}, '
+              '${context.sizeName(item.size)}',
+              style: context.text.label,
+            ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final status in OrderStatus.values)
+                ChoiceButton(
+                  label: context.tr('st_${status.name}'),
+                  selected: order.status == status,
+                  onPressed: () => _setStatus(order, status),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

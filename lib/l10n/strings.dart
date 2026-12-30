@@ -1,0 +1,354 @@
+import 'package:flutter/widgets.dart';
+
+import '../models/models.dart';
+
+// كل نصوص التطبيق: [إنجليزي، عربي].
+// لإضافة نص جديد: ضيف سطر هون، واستخدمه بـ context.tr('key').
+const strings = <String, List<String>>{
+  // عام
+  'back': ['Back', 'رجوع'],
+  'retry': ['Try again', 'حاول مرة أخرى'],
+  'undo': ['Undo', 'تراجع'],
+  'clear': ['Clear', 'مسح'],
+  'load_failed': ['We could not load the shop', 'تعذّر تحميل المتجر'],
+  'load_failed_text': [
+    'Check your connection and try again.',
+    'تأكد من اتصالك بالإنترنت ثم حاول مرة أخرى.',
+  ],
+  'network_error': [
+    'Something went wrong. Check your connection and try again.',
+    'حدث خطأ. تأكد من اتصالك ثم حاول مرة أخرى.',
+  ],
+
+  // البداية
+  'tagline': [
+    'Clothes for the days you actually have.',
+    'ملابس تناسب أيامك كما هي.',
+  ],
+  'get_started': ['Get started', 'ابدأ الآن'],
+  'skip': ['Skip', 'تخطي'],
+  'next': ['Next', 'التالي'],
+  'start_shopping': ['Start shopping', 'ابدأ التسوق'],
+  'slide1_title': ['Find your fit', 'اعثر على ما يناسبك'],
+  'slide1_text': [
+    'Browse dresses, tops, outerwear and more, all in one place.',
+    'فساتين وقمصان ومعاطف وغيرها، كلها في مكان واحد.',
+  ],
+  'slide2_title': ['Add it to your cart', 'أضفه إلى سلتك'],
+  'slide2_text': [
+    'Pick a size, choose how many, and keep favorites for later.',
+    'اختر المقاس والكمية، واحفظ ما يعجبك لوقت لاحق.',
+  ],
+  'slide3_title': ['Enjoy your order', 'استمتع بطلبك'],
+  'slide3_text': [
+    'Track every order from checkout to your door.',
+    'تابع كل طلب من لحظة الشراء حتى باب بيتك.',
+  ],
+
+  // الدخول
+  'welcome_back': ['Welcome back', 'أهلًا بعودتك'],
+  'sign_in_text': [
+    'Sign in to pick up where you left off.',
+    'سجّل الدخول لتكمل من حيث توقفت.',
+  ],
+  'sign_in': ['Sign in', 'تسجيل الدخول'],
+  'email': ['Email', 'البريد الإلكتروني'],
+  'password': ['Password', 'كلمة المرور'],
+  'password_hint': ['At least 6 characters', '6 أحرف على الأقل'],
+  'show_password': ['Show password', 'إظهار كلمة المرور'],
+  'hide_password': ['Hide password', 'إخفاء كلمة المرور'],
+  'forgot_password': ['Forgot password?', 'نسيت كلمة المرور؟'],
+  'new_here': ['New here?', 'جديد هنا؟'],
+  'create_account': ['Create account', 'إنشاء حساب'],
+  'google': ['Continue with Google', 'المتابعة بحساب Google'],
+  'sign_up_title': ['Create your account', 'أنشئ حسابك'],
+  'sign_up_text': [
+    'It takes less than a minute.',
+    'لن يستغرق الأمر أكثر من دقيقة.',
+  ],
+  'full_name': ['Full name', 'الاسم الكامل'],
+  'name_hint': ['Your name', 'اسمك'],
+  'confirm_password': ['Confirm password', 'تأكيد كلمة المرور'],
+  'confirm_hint': ['Type it again', 'اكتبها مرة أخرى'],
+  'have_account': ['Already have an account?', 'لديك حساب؟'],
+  'verify_title': ['Check your email', 'تحقق من بريدك'],
+  'verify_text': [
+    'We sent a link to {email}. Open it, then come back here. If you do not see it, check your spam folder.',
+    'أرسلنا رابطًا إلى {email}. افتحه ثم عُد إلى هنا. إن لم تجده، فابحث في البريد غير المرغوب.',
+  ],
+  'verify_done': ['I opened the link', 'فتحت الرابط'],
+  'verify_not_yet': [
+    'Your email is not confirmed yet. Open the link first.',
+    'لم يتم تأكيد بريدك بعد. افتح الرابط أولًا.',
+  ],
+  'verify_resend': ['Send the link again', 'إعادة إرسال الرابط'],
+  'verify_wait': ['Send again in {n}s', 'إعادة الإرسال بعد {n} ث'],
+  'verify_sent': ['Link sent.', 'تم إرسال الرابط.'],
+  'other_account': ['Use another account', 'استخدام حساب آخر'],
+  'reset_title': ['Reset your password', 'استعادة كلمة المرور'],
+  'reset_text': [
+    'Enter your email and we will send you a reset link.',
+    'أدخل بريدك وسنرسل لك رابط الاستعادة.',
+  ],
+  'send_link': ['Send reset link', 'إرسال الرابط'],
+  'link_sent': [
+    'If this email has an account, a reset link is on its way.',
+    'إن كان لهذا البريد حساب، فسيصلك رابط الاستعادة.',
+  ],
+
+  // أخطاء الحقول
+  'err_email': [
+    'Enter a valid email, like you@example.com',
+    'أدخل بريدًا صحيحًا مثل you@example.com',
+  ],
+  'err_password': ['Use at least 6 characters', 'استخدم 6 أحرف على الأقل'],
+  'err_required': ['This field is required', 'هذا الحقل مطلوب'],
+  'err_match': [
+    'The two passwords do not match',
+    'كلمتا المرور غير متطابقتين',
+  ],
+  'err_login': [
+    'Email or password is not correct.',
+    'البريد أو كلمة المرور غير صحيحة.',
+  ],
+  'err_email_used': [
+    'This email already has an account.',
+    'يوجد حساب بهذا البريد.',
+  ],
+  'err_weak': ['Choose a stronger password.', 'اختر كلمة مرور أقوى.'],
+  'err_many': [
+    'Too many tries. Wait a few minutes and try again.',
+    'محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.',
+  ],
+  'err_disabled': ['This account is disabled.', 'هذا الحساب معطّل.'],
+  'err_google': [
+    'Google sign-in is not set up correctly yet.',
+    'لم يكتمل إعداد الدخول بحساب Google بعد.',
+  ],
+  'err_permission': [
+    'You do not have access to do this.',
+    'ليست لديك صلاحية لهذا الإجراء.',
+  ],
+  'err_unknown': [
+    'Something went wrong. Try again.',
+    'حدث خطأ. حاول مرة أخرى.',
+  ],
+  'err_gone': [
+    'An item in your cart is no longer sold. Remove it and try again.',
+    'أحد منتجات السلة لم يعد متوفرًا. أزله ثم حاول مجددًا.',
+  ],
+  'err_price': [
+    'Some prices changed. Check the new total, then order again.',
+    'تغيّرت بعض الأسعار. راجع الإجمالي الجديد ثم أكّد الطلب.',
+  ],
+  'err_cancel': [
+    'This order is already on its way, so it cannot be cancelled.',
+    'خرج الطلب للتوصيل، فلا يمكن إلغاؤه.',
+  ],
+
+  // التبويبات
+  'home': ['Home', 'الرئيسية'],
+  'search': ['Search', 'البحث'],
+  'favorites': ['Favorites', 'المفضلة'],
+  'cart': ['Cart', 'السلة'],
+  'profile': ['Profile', 'حسابي'],
+
+  // المتجر
+  'banner_title': ['The stitched edit', 'مجموعة التطريز'],
+  'banner_text': [
+    'Cross-stitch details on everyday basics.',
+    'لمسات مطرزة على ملابس كل يوم.',
+  ],
+  'new_in': ['New in', 'وصل حديثًا'],
+  'search_hint': ['Dress, tee, blazer', 'فستان، قميص، سترة'],
+  'no_results': ['Nothing found', 'لا توجد نتائج'],
+  'no_results_text': [
+    'Try another word or change the filters.',
+    'جرّب كلمة أخرى أو غيّر الفلاتر.',
+  ],
+  'reset_filters': ['Reset filters', 'إعادة ضبط الفلاتر'],
+  'filter': ['Sort and filter', 'الترتيب والفلترة'],
+  'sort_by': ['Sort by', 'الترتيب حسب'],
+  'sort_newest': ['Newest', 'الأحدث'],
+  'sort_low': ['Price: low to high', 'السعر: من الأقل'],
+  'sort_high': ['Price: high to low', 'السعر: من الأعلى'],
+  'price_up_to': ['Price up to {price}', 'السعر حتى {price}'],
+  'show_results': ['Show results', 'عرض النتائج'],
+  'size': ['Size', 'المقاس'],
+  'size_value': ['Size {size}', 'المقاس {size}'],
+  'quantity': ['Quantity', 'الكمية'],
+  'quantity_value': ['Quantity {n}', 'الكمية {n}'],
+  'fewer': ['Fewer', 'تقليل'],
+  'more': ['More', 'زيادة'],
+  'add_to_cart': ['Add to cart, {price}', 'أضف إلى السلة، {price}'],
+  'also_like': ['You may also like', 'قد يعجبك أيضًا'],
+  'fav_add': ['Save to favorites', 'إضافة إلى المفضلة'],
+  'fav_remove': ['Remove from favorites', 'إزالة من المفضلة'],
+  'no_favorites': ['No favorites yet', 'لا توجد مفضلات بعد'],
+  'no_favorites_text': [
+    'Tap the heart on anything you like to keep it here.',
+    'اضغط على القلب ليبقى ما يعجبك هنا.',
+  ],
+  'browse': ['Browse new in', 'تصفح الجديد'],
+  'cart_empty': ['Your cart is empty', 'سلتك فارغة'],
+  'cart_empty_text': [
+    'Items you add will show up here.',
+    'ستظهر هنا المنتجات التي تضيفها.',
+  ],
+  'removed': ['{name} removed', 'أُزيل {name}'],
+  'remove': ['Remove {name}', 'إزالة {name}'],
+
+  // الدفع
+  'subtotal': ['Subtotal', 'المجموع'],
+  'shipping': ['Shipping', 'التوصيل'],
+  'total': ['Total', 'الإجمالي'],
+  'go_to_payment': ['Go to payment', 'متابعة الدفع'],
+  'payment': ['Payment', 'الدفع'],
+  'deliver_to': ['Deliver to', 'التوصيل إلى'],
+  'add_address': ['Add a delivery address', 'أضف عنوان التوصيل'],
+  'address_first': [
+    'Add a delivery address first.',
+    'أضف عنوان التوصيل أولًا.',
+  ],
+  'pay_with': ['Pay with', 'طريقة الدفع'],
+  'pay_cash': ['Cash on delivery', 'الدفع عند الاستلام'],
+  'pay_cash_text': ['Pay when your order arrives', 'ادفع عند وصول طلبك'],
+  'pay_card': ['Card', 'بطاقة'],
+  'pay_card_text': ['Demo only, no real charge', 'للعرض فقط، دون خصم حقيقي'],
+  'summary': ['Summary', 'الملخص'],
+  'place_order': ['Place order, {price}', 'تأكيد الطلب، {price}'],
+  'order_placed': ['Your order is placed', 'تم تأكيد طلبك'],
+  'order_placed_text': [
+    'Order {id} is being prepared. You can follow it in Orders.',
+    'نجهّز الآن الطلب {id}. يمكنك متابعته من صفحة الطلبات.',
+  ],
+  'view_order': ['View order', 'عرض الطلب'],
+  'keep_shopping': ['Keep shopping', 'متابعة التسوق'],
+
+  // الطلبات
+  'orders': ['Orders', 'الطلبات'],
+  'order_id': ['Order {id}', 'الطلب {id}'],
+  'no_orders': ['No orders yet', 'لا توجد طلبات بعد'],
+  'no_orders_text': [
+    'Your orders will show up here.',
+    'ستظهر طلباتك هنا.',
+  ],
+  'placed_on': ['Placed {date}', 'بتاريخ {date}'],
+  'st_preparing': ['Preparing', 'قيد التجهيز'],
+  'st_onTheWay': ['On the way', 'في الطريق'],
+  'st_delivered': ['Delivered', 'تم التوصيل'],
+  'st_cancelled': ['Cancelled', 'ملغي'],
+  'track': ['Track your order', 'تتبع الطلب'],
+  'items': ['Items', 'المنتجات'],
+  'delivery': ['Delivery', 'التوصيل'],
+  'cancel_order': ['Cancel order', 'إلغاء الطلب'],
+  'cancel_title': ['Cancel this order?', 'إلغاء هذا الطلب؟'],
+  'cancel_text': [
+    'Order {id} will not be delivered. You can order the items again any time.',
+    'لن يتم توصيل الطلب {id}. يمكنك طلب المنتجات مجددًا في أي وقت.',
+  ],
+  'cancel_yes': ['Yes, cancel order', 'نعم، إلغاء الطلب'],
+  'cancel_no': ['Keep order', 'الإبقاء على الطلب'],
+  'cancelled_msg': ['Order {id} is cancelled.', 'أُلغي الطلب {id}.'],
+  'rate_order': ['Rate this order', 'تقييم الطلب'],
+  'rate_title': ['How was your order?', 'كيف كان طلبك؟'],
+  'rate_more': ['Tell us more (optional)', 'أخبرنا المزيد (اختياري)'],
+  'rate_hint': ['Fit, fabric, delivery', 'المقاس، القماش، التوصيل'],
+  'rate_send': ['Send rating', 'إرسال التقييم'],
+  'rate_pick': [
+    'Tap a star to rate your order.',
+    'اضغط على نجمة لتقييم طلبك.',
+  ],
+  'rate_saved': ['Your rating is saved.', 'تم حفظ تقييمك.'],
+  'your_rating': ['Your rating', 'تقييمك'],
+  'stars': ['{n} of 5 stars', '{n} من 5 نجوم'],
+
+  // الحساب
+  'edit_profile': ['Edit profile', 'تعديل الحساب'],
+  'phone': ['Phone', 'الهاتف'],
+  'phone_hint': ['Your phone number', 'رقم هاتفك'],
+  'address': ['Delivery address', 'عنوان التوصيل'],
+  'address_hint': ['City, street, building', 'المدينة، الشارع، المبنى'],
+  'save': ['Save changes', 'حفظ التغييرات'],
+  'saved': ['Your profile is saved.', 'تم حفظ حسابك.'],
+  'about': ['About Momma', 'عن Momma'],
+  'sign_out': ['Sign out', 'تسجيل الخروج'],
+  'settings': ['Settings', 'الإعدادات'],
+  'language': ['Language', 'اللغة'],
+  'appearance': ['Appearance', 'المظهر'],
+  'theme_system': ['Auto', 'تلقائي'],
+  'theme_light': ['Light', 'فاتح'],
+  'theme_dark': ['Dark', 'ليلي'],
+  'about_text1': [
+    'Momma Fashions is a small clothing shop: dresses, basics, outerwear and accessories that work together and hold up to real life.',
+    'Momma Fashions متجر ملابس صغير: فساتين وأساسيات ومعاطف وإكسسوارات تتناسق معًا وتتحمل الحياة اليومية.',
+  ],
+  'about_text2': [
+    'The cross-stitch diamond runs through everything we make, from our tees to our totes.',
+    'ترى معيّن التطريز في كل ما نصنعه، من القمصان إلى الحقائب.',
+  ],
+  'version': ['Version {v}', 'الإصدار {v}'],
+
+  // الإدارة
+  'admin': ['Manage shop', 'إدارة المتجر'],
+  'admin_seed': ['Upload sample products', 'رفع المنتجات التجريبية'],
+  'admin_seed_text': [
+    'Adds the 12 sample products, or resets them if they exist.',
+    'يضيف المنتجات التجريبية الـ12، أو يعيدها كما كانت إن وُجدت.',
+  ],
+  'admin_seeded': ['Products uploaded.', 'تم رفع المنتجات.'],
+  'admin_orders': ['Customer orders', 'طلبات الزبائن'],
+  'shop_empty': ['The shop is empty', 'المتجر فارغ'],
+  'shop_empty_text': [
+    'Products will show up here soon.',
+    'ستظهر المنتجات هنا قريبًا.',
+  ],
+
+  // الأقسام
+  'cat_All': ['All', 'الكل'],
+  'cat_Dresses': ['Dresses', 'فساتين'],
+  'cat_Tops': ['Tops', 'قمصان'],
+  'cat_Outerwear': ['Outerwear', 'معاطف وسترات'],
+  'cat_Bottoms': ['Bottoms', 'بناطيل وتنانير'],
+  'cat_Accessories': ['Accessories', 'إكسسوارات'],
+};
+
+const _monthsEn = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+const _monthsAr = [
+  'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', //
+  'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
+];
+
+extension Translate on BuildContext {
+  bool get isArabic => Localizations.localeOf(this).languageCode == 'ar';
+
+  // بترجع النص باللغة الحالية، وبتبدّل {name} بالقيم اللي بـ args.
+  String tr(String key, [Map<String, Object> args = const {}]) {
+    final pair = strings[key];
+    if (pair == null) return key; // لو نسينا نص، بيظهر اسمه وبننتبه
+    var text = pair[isArabic ? 1 : 0];
+    args.forEach((name, value) => text = text.replaceAll('{$name}', '$value'));
+    return text;
+  }
+
+  String productName(Product p) => isArabic ? p.nameAr : p.name;
+  String productText(Product p) => isArabic ? p.descriptionAr : p.description;
+
+  String sizeName(String size) =>
+      size == oneSize ? (isArabic ? 'مقاس واحد' : 'One size') : size;
+
+  String date(DateTime d) =>
+      '${d.day} ${(isArabic ? _monthsAr : _monthsEn)[d.month - 1]} ${d.year}';
+
+  // العدد والمعدود بالعربي إلهم قواعد خاصة.
+  String itemCount(int n) {
+    if (!isArabic) return n == 1 ? '1 item' : '$n items';
+    if (n == 1) return 'منتج واحد';
+    if (n == 2) return 'منتجان';
+    if (n >= 3 && n <= 10) return '$n منتجات';
+    return '$n منتجًا';
+  }
+}
