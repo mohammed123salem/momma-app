@@ -2,7 +2,7 @@
 
 A fashion store app in English and Arabic, built with Flutter, Firebase and a Node.js API.
 
-**[Open the live demo](https://momma-app-2cff7.web.app)** · [API source code](https://github.com/mohammed123salem/momma-api)
+**[Open the live demo](https://momma-app-2cff7.web.app)** · **[Download for Android](https://github.com/mohammed123salem/momma-app/releases/latest)** · [API source code](https://github.com/mohammed123salem/momma-api)
 
 ![Home in Arabic, home in dark mode, product page, cart, orders and order tracking](docs/screens.png)
 
@@ -58,6 +58,8 @@ dart pub global activate flutterfire_cli
 flutterfire configure --platforms=android,web
 flutter run
 ```
+
+Run the tests with `flutter test`.
 
 Then publish `firestore.rules` in the Firebase console, and run the [API](https://github.com/mohammed123salem/momma-api) with your own service account. Start the app with `--dart-define=API_URL=<your API address>`.
 
