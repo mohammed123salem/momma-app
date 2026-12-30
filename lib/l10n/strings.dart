@@ -344,6 +344,11 @@ extension Translate on BuildContext {
   String sizeName(String size) =>
       size == oneSize ? (isArabic ? 'مقاس واحد' : 'One size') : size;
 
+  // "المقاس M"، أو "مقاس واحد" لحالها.
+  String sizeLabel(String size) => size == oneSize
+      ? sizeName(size)
+      : tr('size_value', {'size': size});
+
   String date(DateTime d) =>
       '${d.day} ${(isArabic ? _monthsAr : _monthsEn)[d.month - 1]} ${d.year}';
 

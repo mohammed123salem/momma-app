@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../l10n/strings.dart';
 
-String money(int amount) => '\$$amount';
+// \u200E علامة مخفية بتثبّت الاتجاه، فالدولار بيضل قبل الرقم جوا النص العربي.
+String money(int amount) => '\u200E\$$amount';
 
 // ---------- فحص الحقول ----------
 // كل دالة بترجع نص الخطأ، أو null إذا القيمة صح.

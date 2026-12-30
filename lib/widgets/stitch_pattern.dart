@@ -119,6 +119,7 @@ class _StitchPainter extends CustomPainter {
         final visible = length * progress.value;
         for (var d = 0.0; d < visible; d += step) {
           final end = d + strokeWidth > visible ? visible : d + strokeWidth;
+          if (end - d < strokeWidth * 0.6) continue; // بقايا غرزة عند الزاوية
           canvas.drawLine(start + direction * d, start + direction * end, paint);
         }
       }

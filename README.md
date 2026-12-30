@@ -1,120 +1,70 @@
-# Momma App
+# Momma
 
-A bilingual (English and Arabic) clothing store app built with Flutter.
+A fashion store app in English and Arabic, built with Flutter, Firebase and a Node.js API.
 
-- Light and dark themes, full right-to-left layout in Arabic
-- Firebase Auth: email with verification link, Google sign-in, password reset
-- Search in both languages, categories, price filter and sorting
-- Favorites, cart with undo, checkout, order tracking, cancel and rating
-- Loading skeleton, error screen with retry, pull to refresh
-- Cloud Firestore with security rules, live order updates, and an admin screen
-- State handled with `setState` and `StreamBuilder`
+**[Open the live demo](https://momma-app-2cff7.web.app)** · [API source code](https://github.com/mohammed123salem/momma-api)
 
-This is a portfolio project. Products and card payment are demo data.
+![Home in Arabic, home in dark mode, product page, cart, orders and order tracking](docs/screens.png)
 
----
+The demo runs in any browser. Sign in with Google or create an account with your email. Orders are not real and no payment is taken. The API sleeps when nobody is using it, so the first order can take up to a minute.
 
-## التشغيل والربط مع Firebase
+## Features
 
-بحاجة Flutter 3.29 أو أحدث، و Node.js (من nodejs.org) لأداة Firebase.
+- **Two languages:** English and Arabic, with a full right-to-left layout and search in both
+- **Accounts:** email with a verification link, Google sign-in, password reset
+- **Shopping:** categories, price filter, sorting, favorites, and a cart with undo
+- **Orders:** checkout, live order tracking, cancelling, and rating after delivery
+- **Admin screen:** see customer orders and update their status
+- **Light and dark themes**
+- **Runs on** Android and the web, from one codebase
 
-### 1. مجلد أندرويد
+## How it works
 
-```bash
-flutter create . --org com.mommafashions --project-name momma_app --platforms=android
-flutter pub get
-```
-
-### 2. ربط المشروع
-
-```bash
-npm install -g firebase-tools
-firebase login
-dart pub global activate flutterfire_cli
-dart pub global run flutterfire_cli:flutterfire configure --project=momma-app-2cff7 --platforms=android
-```
-
-آخر أمر بيعمل ملف `lib/firebase_options.dart`. قبله الكود بيعطي خطأ إن الملف ناقص، وهاد طبيعي.
-
-### 3. قواعد الحماية
-
-افتح Firebase Console ثم Firestore Database ثم Rules. امسح الموجود، والصق محتوى `firestore.rules`، واضغط Publish.
-
-### 4. أول تشغيل
-
-`flutter run`، ثم اعمل حساب بإيميل حقيقي، وافتح رابط التأكيد من بريدك.
-
-### 5. المدير والمنتجات
-
-1. من Console: ‏Authentication ثم Users، انسخ User UID تبع حسابك.
-2. من Firestore ثم Data: ‏Start collection باسم `admins`، والـ Document ID هو الـ UID، وحقل واحد `role` قيمته `admin`.
-3. بالتطبيق: سجّل خروج ودخول، وبيظهر "إدارة المتجر" بشاشة حسابي. اضغط "رفع المنتجات التجريبية".
-
-### 6. الدخول بحساب Google
-
-بعد أول تشغيل ناجح:
-
-```bash
-cd android
-.\gradlew signingReport
-cd ..
-```
-
-انسخ SHA1 من قسم debug، وضيفه بـ Project settings ثم Your apps ثم Add fingerprint. بعدها أعد أمر `configure` من الخطوة 2، ثم `flutter run`.
-
-إذا نافذة Google سكّرت لحالها بدون دخول، فالـ SHA-1 ناقص أو ما انعاد أمر `configure`.
-
-**على ويندوز:** إذا طلعت رسالة `Building with plugins requires symlink support`، اكتب `start ms-settings:developers` وفعّل Developer Mode.
-
-## البيانات بـ Firestore
-
-| المسار | شو فيه | مين بيوصل |
+| Part | Built with | Job |
 |---|---|---|
-| `products/{id}` | المنتجات | المسجلين يقرأوا، المدير يعدّل |
-| `users/{uid}` | الاسم والعنوان والمفضلة والسلة | صاحبه فقط |
-| `orders/{id}` | الطلبات بأسعارها وقت الشراء | صاحبها والمدير |
-| `admins/{uid}` | المدراء | من Console فقط |
+| App | Flutter | Screens and state, using `setState` and `StreamBuilder` |
+| API | Node.js, Express | Creates, cancels and rates orders |
+| Database | Cloud Firestore | Products, carts, orders and live updates |
+| Accounts | Firebase Authentication | Email and Google sign-in |
+| Hosting | Firebase Hosting, Render | Web app and API |
 
-**حدود معروفة:** التطبيق بيتأكد من الأسعار الحالية قبل الطلب، بس القواعد ما بتتحقق من سعر كل منتج داخل الطلب. قبل أي بيع حقيقي، لازم سيرفر (Cloud Functions أو API) يحسب السعر.
+Some decisions worth a look:
 
-## الفحوصات
+- **The server sets the price.** The app sends product ids and quantities. The API reads prices from the database, and Firestore rules stop the app from creating orders itself.
+- **A retry never creates a second order.** Each order carries its own request id, so a lost connection is safe. See `placeOrder` in `lib/services/store_service.dart`.
+- **Order status is live.** When the shop updates an order, the customer sees the tracker move without refreshing.
+- **The shop opens even if the API is down.** Products fall back to Firestore.
+- **The stitch pattern is drawn in code** with `CustomPainter`, one stitch at a time.
 
-```bash
-flutter analyze
-flutter test
+## Project structure
+
+```
+lib/
+  l10n/      English and Arabic text
+  models/    Product, cart, order, user
+  services/  Accounts, store, API client, settings
+  screens/   One folder per area of the app
+  widgets/   Shared widgets
+  theme/     Light and dark colors, type styles
 ```
 
-## أيقونة التطبيق (اختياري)
+## Run it yourself
+
+You need Flutter 3.38 and your own Firebase project with Authentication (email and Google) and Firestore turned on.
 
 ```bash
-flutter pub add dev:flutter_launcher_icons
-dart run flutter_launcher_icons
+flutter pub get
+dart pub global activate flutterfire_cli
+flutterfire configure --platforms=android,web
+flutter run
 ```
 
-الإعدادات جاهزة بملف `flutter_launcher_icons.yaml`. ولتغيير الاسم تحت الأيقونة، عدّل `android:label` بملف `android/app/src/main/AndroidManifest.xml`.
+Then publish `firestore.rules` in the Firebase console, and run the [API](https://github.com/mohammed123salem/momma-api) with your own service account. Start the app with `--dart-define=API_URL=<your API address>`.
 
-## ترتيب الملفات
+## Limits
 
-| المجلد | شو فيه |
-|---|---|
-| `lib/l10n` | كل النصوص بالإنجليزي والعربي |
-| `lib/theme` | ألوان الفاتح والليلي والخطوط |
-| `lib/models` | شكل البيانات |
-| `lib/data` | المنتجات التجريبية |
-| `lib/services` | الحسابات والمتجر مع Firebase، والإعدادات |
-| `lib/widgets` | ويدجتس مشتركة |
-| `lib/screens` | الشاشات |
+This is a portfolio project. Products and card payment are demo data, and there is no stock tracking yet.
 
-## للتعلم: شو الجديد بهاي النسخة
+## Credits
 
-1. `main.dart`: كيف `setState` بأعلى الشجرة بتغيّر اللغة والمظهر لكل التطبيق.
-2. `app_theme.dart`: ‏`ThemeExtension` و `extension` على `BuildContext`.
-3. `auth_service.dart` و `store_service.dart`: الحسابات و Firestore والـ transaction.
-3. `orders_screen.dart`: ‏`Stream` و `StreamBuilder` للتحديث المباشر.
-4. `main_shell.dart`: حالات التحميل الثلاث و `IndexedStack`.
-5. `stitch_pattern.dart`: الرسم والحركة بـ `CustomPainter` و `AnimationController`.
-6. `product_card.dart`: ‏`Hero` و `AnimatedSwitcher`.
-
-## الخطوط
-
-Bricolage Grotesque و Figtree و Cairo، برخصة SIL Open Font License.
+Fonts: Bricolage Grotesque, Figtree and Cairo, under the SIL Open Font License.

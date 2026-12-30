@@ -122,10 +122,7 @@ class CartScreen extends StatelessWidget {
                       children: [
                         Text(name, style: context.text.item),
                         Text(
-                          context.tr(
-                            'size_value',
-                            {'size': context.sizeName(item.size)},
-                          ),
+                          context.sizeLabel(item.size),
                           style: context.text.small,
                         ),
                       ],
