@@ -125,6 +125,10 @@ const strings = <String, List<String>>{
     'Google sign-in is not set up correctly yet.',
     'لم يكتمل إعداد الدخول بحساب Google بعد.',
   ],
+  'err_popup': [
+    'Your browser blocked the sign-in window. Allow pop-ups and try again.',
+    'منع المتصفح نافذة الدخول. اسمح بالنوافذ المنبثقة ثم حاول مجددًا.',
+  ],
   'err_permission': [
     'You do not have access to do this.',
     'ليست لديك صلاحية لهذا الإجراء.',

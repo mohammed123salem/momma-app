@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../models/models.dart';
@@ -129,7 +130,29 @@ class AuthService {
   // ---------- Google ----------
 
   // بترجع false إذا المستخدم سكّر النافذة بدون ما يختار حساب.
-  Future<bool> signInWithGoogle() => guard(() async {
+  Future<bool> signInWithGoogle() {
+    // الويب إله طريقته: نافذة صغيرة من المتصفح بيديرها Firebase.
+    return kIsWeb ? _googleOnWeb() : _googleOnMobile();
+  }
+
+  Future<bool> _googleOnWeb() => guard(() async {
+        try {
+          await _auth.signInWithPopup(GoogleAuthProvider());
+          return true;
+        } on FirebaseAuthException catch (e) {
+          switch (e.code) {
+            case 'popup-closed-by-user':
+            case 'cancelled-popup-request':
+              return false; // المستخدم سكّر النافذة
+            case 'popup-blocked':
+              throw const AppException('err_popup');
+            default:
+              rethrow;
+          }
+        }
+      });
+
+  Future<bool> _googleOnMobile() => guard(() async {
         try {
           if (!_googleReady) {
             await GoogleSignIn.instance.initialize();

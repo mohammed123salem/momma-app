@@ -10,6 +10,7 @@ import 'services/api_client.dart';
 import 'services/local_storage.dart';
 import 'services/settings_service.dart';
 import 'theme/app_theme.dart';
+import 'widgets/web_frame.dart';
 
 Future<void> main() async {
   // لازم قبل أي await، عشان Flutter يكون جاهز.
@@ -57,6 +58,7 @@ class _MommaAppState extends State<MommaApp> {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
+      builder: (context, child) => WebFrame(child: child!),
       home: const SplashScreen(),
     );
   }
