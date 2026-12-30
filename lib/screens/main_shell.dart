@@ -49,7 +49,13 @@ class _MainShellState extends State<MainShell> {
       await StoreService.instance.load(data);
       if (mounted) setState(() => _state = LoadState.ready);
     } catch (_) {
-      if (mounted) setState(() => _state = LoadState.failed);
+      if (!mounted) return;
+      // المتجر مفتوح وفشل التحديث بس: بنخلّيه مفتوح وبنعرض رسالة.
+      if (_state == LoadState.ready) {
+        showMessage(context, context.tr('network_error'));
+      } else {
+        setState(() => _state = LoadState.failed);
+      }
     }
   }
 
@@ -82,6 +88,7 @@ class _MainShellState extends State<MainShell> {
     setState(() {
       if (ordered == true) _index = _home;
     });
+    if (ordered == true) _load(); // الكميات تغيرت بعد الطلب
   }
 
   Widget _buildBody() {

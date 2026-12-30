@@ -93,7 +93,9 @@ class CartScreen extends StatelessWidget {
               const SizedBox(height: 4),
               AppButton(
                 label: context.tr('go_to_payment'),
-                onPressed: onCheckout,
+                onPressed: store.cartInStock
+                    ? onCheckout
+                    : () => showMessage(context, context.tr('err_stock')),
               ),
             ],
           ),
@@ -104,6 +106,7 @@ class CartScreen extends StatelessWidget {
 
   Widget _buildItem(BuildContext context, CartItem item) {
     final name = context.productName(item.product);
+    final left = item.product.maxFor(item.size);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -125,6 +128,15 @@ class CartScreen extends StatelessWidget {
                           context.sizeLabel(item.size),
                           style: context.text.small,
                         ),
+                        // الكمية قلّت من بعد ما أضاف المنتج.
+                        if (!item.inStock)
+                          Text(
+                            left <= 0
+                                ? context.tr('sold_out')
+                                : context.tr('only_left', {'n': left}),
+                            style: context.text.label
+                                .copyWith(color: context.colors.accent),
+                          ),
                       ],
                     ),
                   ),
@@ -144,6 +156,7 @@ class CartScreen extends StatelessWidget {
                 children: [
                   QuantityPicker(
                     quantity: item.quantity,
+                    max: left,
                     onChanged: (value) {
                       StoreService.instance.setQuantity(item, value);
                       onChanged();

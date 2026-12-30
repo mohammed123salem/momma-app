@@ -8,8 +8,9 @@ import '../../theme/app_theme.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/common.dart';
 import '../orders/orders_screen.dart';
+import 'admin_products_screen.dart';
 
-// شاشة المدير: رفع المنتجات، ومتابعة طلبات كل الزبائن.
+// شاشة المدير: المنتجات والمخزون، ومتابعة طلبات كل الزبائن.
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
 
@@ -19,20 +20,6 @@ class AdminScreen extends StatefulWidget {
 
 class _AdminScreenState extends State<AdminScreen> {
   late Stream<List<ShopOrder>> _orders = StoreService.instance.watchAllOrders();
-  bool _uploading = false;
-
-  Future<void> _upload() async {
-    setState(() => _uploading = true);
-    var message = 'admin_seeded';
-    try {
-      await StoreService.instance.uploadSampleProducts();
-    } on AppException catch (e) {
-      message = e.messageKey;
-    }
-    if (!mounted) return;
-    setState(() => _uploading = false);
-    showMessage(context, context.tr(message));
-  }
 
   Future<void> _setStatus(ShopOrder order, OrderStatus status) async {
     try {
@@ -56,17 +43,7 @@ class _AdminScreenState extends State<AdminScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AppButton(
-                    label: context.tr('admin_seed'),
-                    outlined: true,
-                    loading: _uploading,
-                    onPressed: _upload,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    context.tr('admin_seed_text'),
-                    style: context.text.small,
-                  ),
+                  _buildProductsLink(),
                   const SizedBox(height: 20),
                   Text(context.tr('admin_orders'), style: context.text.h2),
                 ],
@@ -82,6 +59,40 @@ class _AdminScreenState extends State<AdminScreen> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProductsLink() {
+    final c = context.colors;
+    return Material(
+      color: c.soft,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => openScreen<void>(context, const AdminProductsScreen()),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Icon(Icons.checkroom, color: c.accent),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(context.tr('admin_products'), style: context.text.item),
+                    Text(
+                      context.tr('admin_products_text'),
+                      style: context.text.small,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: c.muted),
+            ],
+          ),
         ),
       ),
     );

@@ -53,6 +53,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
       if (!mounted) return;
       setState(() => _loading = false);
       showMessage(context, context.tr(e.messageKey));
+      // كل اللي بالسلة انحذف من المتجر، فما ضل إشي ندفع حقه.
+      if (StoreService.instance.cart.isEmpty) Navigator.pop(context);
     }
   }
 

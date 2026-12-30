@@ -1,9 +1,14 @@
+import 'dart:math';
+
 // الموديلات: شكل البيانات اللي بيتعامل معها التطبيق.
 //
 // toMap بتحوّل الكائن لـ Map عشان نحفظه بـ Firestore، و fromMap بترجّعه كائن.
 // الملف ما بيعرف إشي عن Firebase، وهيك بنقدر نفحصه لحاله.
 
 const oneSize = 'one';
+
+// أكثر كمية من نفس القطعة بالطلب الواحد.
+const maxPerItem = 9;
 
 class Product {
   const Product({
@@ -16,6 +21,7 @@ class Product {
     required this.descriptionAr,
     this.sizes = const ['S', 'M', 'L', 'XL'],
     this.imageUrl = '',
+    this.stock = const {},
   });
 
   // ?? قيمة احتياطية إذا الحقل ناقص بقاعدة البيانات.
@@ -29,6 +35,10 @@ class Product {
         descriptionAr: data['descriptionAr'] as String? ?? '',
         sizes: List<String>.from(data['sizes'] as List? ?? const [oneSize]),
         imageUrl: data['imageUrl'] as String? ?? '',
+        stock: {
+          for (final entry in (data['stock'] as Map? ?? const {}).entries)
+            entry.key as String: (entry.value as num).toInt(),
+        },
       );
 
   final String id;
@@ -40,7 +50,17 @@ class Product {
   final String descriptionAr;
   final List<String> sizes;
 
-  final String imageUrl; // رابط صورة من النت، وإذا فاضي بناخدها من assets
+  // رابط من النت، أو 'db:رقم' لصورة رفعها المدير، وإذا فاضي بناخدها من assets.
+  final String imageUrl;
+
+  // كم قطعة ضايلة من كل مقاس. المقاس اللي مش مكتوب هون ما إله حد.
+  final Map<String, int> stock;
+
+  bool isAvailable(String size) => (stock[size] ?? 1) > 0;
+  bool get soldOut => !sizes.any(isAvailable);
+
+  // أكثر كمية بيقدر الزبون يطلبها من هالمقاس.
+  int maxFor(String size) => min(stock[size] ?? maxPerItem, maxPerItem);
 
   // اسم الصورة هو نفسه رقم المنتج.
   String get image => 'assets/images/$id.png';
@@ -54,7 +74,27 @@ class Product {
         'descriptionAr': descriptionAr,
         'sizes': sizes,
         'imageUrl': imageUrl,
+        'stock': stock,
       };
+}
+
+// المخزون بعد ما المدير يحفظ التعديل.
+//
+// before: اللي شافه المدير لما فتح الشاشة، after: اللي كتبه، now: الموجود هلأ.
+// ممكن زبون اشترى قطعة والمدير لسا بيعدّل، فالمقاس اللي ما غيّره المدير
+// بيضل على رقمه الحالي، بدل ما نرجّعه للرقم القديم.
+Map<String, int> mergeStock({
+  required List<String> sizes,
+  required Map<String, int> before,
+  required Map<String, int> after,
+  required Map<String, int> now,
+}) {
+  final result = <String, int>{};
+  for (final size in sizes) {
+    final value = after[size] == before[size] ? now[size] : after[size];
+    if (value != null) result[size] = value;
+  }
+  return result;
 }
 
 class CartItem {
@@ -65,6 +105,9 @@ class CartItem {
   int quantity;
 
   int get total => product.price * quantity;
+
+  // false إذا الكمية المطلوبة أكثر من الموجود.
+  bool get inStock => quantity <= product.maxFor(size);
 
   // مفتاح مميز: نفس المنتج بمقاسين مختلفين هو سطرين.
   String get key => '${product.id}-$size';

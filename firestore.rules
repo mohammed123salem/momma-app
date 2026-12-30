@@ -14,15 +14,18 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
-    // الحقول اللي تغيرت بالتعديل.
-    function changed() {
-      return request.resource.data.diff(resource.data).affectedKeys();
-    }
-
     // المنتجات: المسجلين بيقرأوا، والمدير بس بيعدّل.
     match /products/{id} {
       allow read: if signedIn();
       allow write: if isAdmin();
+    }
+
+    // صور المنتجات: بتنضاف وما بتتعدل، عشان الطلبات القديمة تضل فيها صورتها.
+    match /photos/{id} {
+      allow get: if signedIn();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['bytes'])
+        && request.resource.data.bytes is bytes;
     }
 
     // كل مستخدم بيوصل لمستنده هو بس.
@@ -44,15 +47,10 @@ service cloud.firestore {
       allow read: if signedIn()
         && (resource.data.userId == request.auth.uid || isAdmin());
 
-      // إنشاء الطلب وإلغاؤه وتقييمه من سيرفر الـ API بس، لأنه بيتحقق من السعر.
+      // كل تعديل على الطلبات من سيرفر الـ API بس، حتى للمدير،
+      // لأنه بيتحقق من السعر وبيضبط المخزون.
       // السيرفر بيتجاوز هاي القواعد، فما في داعي نسمحله هون.
-      allow create, delete: if false;
-
-      // المدير بيغيّر الحالة بس.
-      allow update: if isAdmin()
-        && changed().hasOnly(['status'])
-        && request.resource.data.status in
-          ['preparing', 'onTheWay', 'delivered', 'cancelled'];
+      allow write: if false;
     }
 
     // المدير بينضاف من Firebase Console بس، مش من التطبيق.

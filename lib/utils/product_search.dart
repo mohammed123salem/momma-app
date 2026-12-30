@@ -18,6 +18,13 @@ const _arabicWords = {
   'tassel_scarf': 'شال إكسسوارات',
 };
 
+// للمنتجات اللي بيضيفها المدير: كلمات حسب القسم.
+const _categoryWords = {
+  'Dresses': 'فستان فساتين',
+  'Outerwear': 'معاطف سترات',
+  'Accessories': 'إكسسوارات',
+};
+
 // بنوحّد الحروف المتشابهة، فـ "احذيه" بتلاقي "أحذية".
 String _normalize(String text) => text
     .toLowerCase()
@@ -30,7 +37,8 @@ List<Product> searchProducts(List<Product> products, ProductFilter filter) {
   final words = _normalize(filter.query.trim()).split(RegExp(r'\s+'));
   final result = products.where((p) {
     final text = _normalize(
-      '${p.name} ${p.category} ${p.nameAr} ${_arabicWords[p.id] ?? ''}',
+      '${p.name} ${p.category} ${p.nameAr} '
+      '${_arabicWords[p.id] ?? ''} ${_categoryWords[p.category] ?? ''}',
     );
     final inCategory =
         filter.category == 'All' || p.category == filter.category;

@@ -31,6 +31,31 @@
   <script>
     addEventListener('flutter-first-frame', () => document.getElementById('loading')?.remove());
   </script>
-  <script src="flutter_bootstrap.js" async></script>
+  <script>
+    // النسخ القديمة كانت تحفظ التطبيق على الجهاز وتفتحه قبل ما تشوف الجديد.
+    // بنمسح المحفوظ مرة وحدة، وبعدها كل فتحة بتجيب آخر نسخة.
+    // تسجيل الدخول محفوظ بمكان ثاني، فما بيتأثر.
+    async function clearOldVersion() {
+      if (!('serviceWorker' in navigator)) return false;
+      const workers = await navigator.serviceWorker.getRegistrations();
+      if (workers.length === 0) return false;
+      await Promise.all(workers.map((worker) => worker.unregister()));
+      for (const name of await caches.keys()) await caches.delete(name);
+      // العلامة بتمنع التكرار لو المتصفح رفض المسح.
+      if (sessionStorage.getItem('cleared')) return false;
+      sessionStorage.setItem('cleared', '1');
+      return true;
+    }
+
+    function start() {
+      const script = document.createElement('script');
+      script.src = 'flutter_bootstrap.js';
+      document.body.append(script);
+    }
+
+    clearOldVersion()
+      .then((cleared) => (cleared ? location.reload() : start()))
+      .catch(start);
+  </script>
 </body>
 </html>

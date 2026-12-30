@@ -6,6 +6,7 @@ import 'package:momma_app/models/models.dart';
 import 'package:momma_app/screens/orders/order_timeline.dart';
 import 'package:momma_app/services/app_exception.dart';
 import 'package:momma_app/theme/app_theme.dart';
+import 'package:momma_app/utils/helpers.dart';
 import 'package:momma_app/utils/product_search.dart';
 
 // شغّل الفحوصات بالأمر: flutter test
@@ -39,6 +40,39 @@ void main() {
 
   test('every error has a message', () {
     expect(strings.containsKey(toAppException('x').messageKey), isTrue);
+  });
+
+  test('stock: limits, sold out, and no limit', () {
+    Product product(Map<String, int> stock) => Product.fromMap(
+          'x',
+          {...mockProducts[0].toMap(), 'sizes': ['S', 'M'], 'stock': stock},
+        );
+    final some = product({'S': 0, 'M': 3});
+    expect(some.isAvailable('S'), isFalse);
+    expect(some.maxFor('M'), 3);
+    expect(some.soldOut, isFalse);
+    expect(product({'S': 0, 'M': 0}).soldOut, isTrue);
+    expect(product({}).maxFor('S'), maxPerItem);
+    expect(CartItem(product: some, size: 'M', quantity: 4).inStock, isFalse);
+  });
+
+  test('saving a product keeps items sold in the meantime', () {
+    // المدير شاف 5 و 5، وغيّر L بس. وبهالوقت انباعت قطعتين من M.
+    expect(
+      mergeStock(
+        sizes: ['M', 'L', 'XL'],
+        before: {'M': 5, 'L': 5, 'S': 1},
+        after: {'M': 5, 'L': 9},
+        now: {'M': 3, 'L': 5, 'S': 1},
+      ),
+      {'M': 3, 'L': 9},
+    );
+  });
+
+  test('numbers typed on an Arabic keyboard', () {
+    expect(readNumber(' ٢٠٥ '), 205);
+    expect(readNumber('12'), 12);
+    expect(readNumber(''), isNull);
   });
 
   testWidgets('order timeline shows three steps', (tester) async {

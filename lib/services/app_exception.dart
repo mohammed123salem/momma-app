@@ -61,6 +61,8 @@ AppException _fromApi(DioException error) {
           'price_changed': 'err_price',
           'product_gone': 'err_gone',
           'invalid_size': 'err_gone',
+          'out_of_stock': 'err_stock',
+          'forbidden': 'err_permission',
           'not_cancellable': 'err_cancel',
           'too_many_requests': 'err_many',
           'unauthenticated': 'err_permission',

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../l10n/strings.dart';
 import '../models/models.dart';
+import '../services/photo_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/helpers.dart';
 
@@ -38,9 +40,13 @@ class AppButton extends StatelessWidget {
         style: TextButton.styleFrom(
           backgroundColor: outlined ? Colors.transparent : background ?? c.primary,
           // اللون بيضل نفسه وقت التحميل بدل ما يصير رمادي.
-          disabledBackgroundColor:
-              outlined ? Colors.transparent : background ?? c.primary,
+          disabledBackgroundColor: outlined
+              ? Colors.transparent
+              : loading
+                  ? background ?? c.primary
+                  : c.soft,
           foregroundColor: color,
+          disabledForegroundColor: c.muted,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
             side: outlined
@@ -127,6 +133,7 @@ class AppTextField extends StatefulWidget {
     this.isPassword = false,
     this.keyboardType,
     this.maxLines = 1,
+    this.numbersOnly = false,
     this.autofill,
     this.isLast = false,
     this.onSubmit,
@@ -139,6 +146,7 @@ class AppTextField extends StatefulWidget {
   final bool isPassword;
   final TextInputType? keyboardType;
   final int maxLines;
+  final bool numbersOnly;
   final String? autofill; // بيخلي الجهاز يقترح الإيميل وكلمة السر المحفوظة
   final bool isLast; // آخر حقل: زر الكيبورد بيصير "تم" بدل "التالي"
   final VoidCallback? onSubmit;
@@ -164,8 +172,18 @@ class _AppTextFieldState extends State<AppTextField> {
             controller: widget.controller,
             validator: widget.validator,
             obscureText: _hidden,
-            keyboardType:
-                multiline ? TextInputType.multiline : widget.keyboardType,
+            keyboardType: multiline
+                ? TextInputType.multiline
+                : widget.numbersOnly
+                    ? TextInputType.number
+                    : widget.keyboardType,
+            // الكيبورد العربي ممكن يكتب ٠١٢، فبنقبلهم كمان.
+            inputFormatters: widget.numbersOnly
+                ? [
+                    FilteringTextInputFormatter.allow(RegExp('[0-9٠-٩]')),
+                    LengthLimitingTextInputFormatter(5),
+                  ]
+                : null,
             maxLines: widget.maxLines,
             autofillHints: widget.autofill == null ? null : [widget.autofill!],
             textInputAction: multiline
@@ -266,7 +284,7 @@ class ChoiceButton extends StatelessWidget {
 
   final String label;
   final bool selected;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed; // null: مش متاح
 
   @override
   Widget build(BuildContext context) {
@@ -279,12 +297,15 @@ class ChoiceButton extends StatelessWidget {
           minimumSize: const Size(52, 44),
           backgroundColor: selected ? c.ink : c.soft,
           foregroundColor: selected ? c.onInk : c.ink,
+          disabledBackgroundColor: c.soft,
+          disabledForegroundColor: c.muted,
           padding: const EdgeInsets.symmetric(horizontal: 18),
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           textStyle: buttonTextStyle.copyWith(
             fontSize: 14,
             fontWeight: FontWeight.w600,
+            decoration: onPressed == null ? TextDecoration.lineThrough : null,
           ),
         ),
         child: Text(label),
@@ -333,9 +354,11 @@ class QuantityPicker extends StatelessWidget {
     super.key,
     required this.quantity,
     required this.onChanged,
+    this.max = maxPerItem,
   });
 
   final int quantity;
+  final int max;
   final ValueChanged<int> onChanged;
 
   @override
@@ -359,7 +382,7 @@ class QuantityPicker extends StatelessWidget {
         SquareIconButton(
           icon: Icons.add,
           tooltip: context.tr('more'),
-          onPressed: quantity < 9 ? () => onChanged(quantity + 1) : null,
+          onPressed: quantity < max ? () => onChanged(quantity + 1) : null,
         ),
       ],
     );
@@ -412,7 +435,7 @@ class PriceSummary extends StatelessWidget {
 }
 
 // ---------- صورة منتج ----------
-// من النت إذا في رابط، وإلا من assets. وإذا ما زبطت بتظهر أيقونة بدل خطأ أحمر.
+// من قاعدة البيانات أو النت إذا في رابط، وإلا من assets. وإذا ما زبطت بتظهر أيقونة بدل خطأ أحمر.
 class ProductImage extends StatelessWidget {
   const ProductImage({
     super.key,
@@ -429,9 +452,34 @@ class ProductImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ImageProvider image = product.imageUrl.isEmpty
-        ? AssetImage(product.image)
-        : NetworkImage(product.imageUrl) as ImageProvider;
+    final url = product.imageUrl;
+    if (url.isEmpty) return _build(context, AssetImage(product.image));
+    if (!PhotoService.isStored(url)) return _build(context, NetworkImage(url));
+
+    // صورة رفعها المدير: بنحمّلها أول مرة، وبعدها بتضل جاهزة.
+    return FutureBuilder<Uint8List>(
+      key: ValueKey(url),
+      future: PhotoService.instance.load(url),
+      initialData: PhotoService.instance.cached(url),
+      builder: (context, snapshot) {
+        final bytes = snapshot.data;
+        if (bytes != null) return _build(context, MemoryImage(bytes));
+        return _placeholder(context, showIcon: snapshot.hasError);
+      },
+    );
+  }
+
+  Widget _placeholder(BuildContext context, {required bool showIcon}) =>
+      Container(
+        width: width,
+        height: height,
+        color: context.colors.soft,
+        child: showIcon
+            ? Icon(Icons.checkroom, color: context.colors.muted)
+            : null,
+      );
+
+  Widget _build(BuildContext context, ImageProvider image) {
     return Image(
       image: image,
       width: width,
@@ -439,12 +487,8 @@ class ProductImage extends StatelessWidget {
       fit: BoxFit.cover,
       semanticLabel: semanticLabel,
       excludeFromSemantics: semanticLabel == null,
-      errorBuilder: (context, error, stackTrace) => Container(
-        width: width,
-        height: height,
-        color: context.colors.soft,
-        child: Icon(Icons.checkroom, color: context.colors.muted),
-      ),
+      errorBuilder: (context, error, stackTrace) =>
+          _placeholder(context, showIcon: true),
     );
   }
 }
@@ -556,6 +600,55 @@ class EmptyState extends StatelessWidget {
               const SizedBox(height: 20),
               AppButton(label: buttonLabel!, onPressed: onPressed),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------- نافذة تأكيد ----------
+// بترجع true إذا المستخدم وافق.
+class ConfirmDialog extends StatelessWidget {
+  const ConfirmDialog({
+    super.key,
+    required this.title,
+    required this.message,
+    required this.confirmLabel,
+    required this.cancelLabel,
+  });
+
+  final String title;
+  final String message;
+  final String confirmLabel;
+  final String cancelLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: context.colors.surface,
+      surfaceTintColor: Colors.transparent,
+      insetPadding: const EdgeInsets.all(24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: context.text.title),
+            const SizedBox(height: 12),
+            Text(message, style: context.text.body),
+            const SizedBox(height: 20),
+            AppButton(
+              label: confirmLabel,
+              onPressed: () => Navigator.pop(context, true),
+            ),
+            const SizedBox(height: 10),
+            AppButton(
+              label: cancelLabel,
+              outlined: true,
+              onPressed: () => Navigator.pop(context, false),
+            ),
           ],
         ),
       ),

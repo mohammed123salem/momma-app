@@ -27,7 +27,12 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
   Future<void> _cancel(ShopOrder order) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (_) => _CancelDialog(orderId: order.id),
+      builder: (context) => ConfirmDialog(
+        title: context.tr('cancel_title'),
+        message: context.tr('cancel_text', {'id': order.id}),
+        confirmLabel: context.tr('cancel_yes'),
+        cancelLabel: context.tr('cancel_no'),
+      ),
     );
     if (confirmed != true) return;
     try {
@@ -184,47 +189,6 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
           const SizedBox(width: 8),
           Text(money(item.total), style: context.text.price),
         ],
-      ),
-    );
-  }
-}
-
-class _CancelDialog extends StatelessWidget {
-  const _CancelDialog({required this.orderId});
-
-  final String orderId;
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: context.colors.surface,
-      surfaceTintColor: Colors.transparent,
-      insetPadding: const EdgeInsets.all(24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(context.tr('cancel_title'), style: context.text.title),
-            const SizedBox(height: 12),
-            Text(
-              context.tr('cancel_text', {'id': orderId}),
-              style: context.text.body,
-            ),
-            const SizedBox(height: 20),
-            AppButton(
-              label: context.tr('cancel_yes'),
-              onPressed: () => Navigator.pop(context, true),
-            ),
-            const SizedBox(height: 10),
-            AppButton(
-              label: context.tr('cancel_no'),
-              outlined: true,
-              onPressed: () => Navigator.pop(context, false),
-            ),
-          ],
-        ),
       ),
     );
   }

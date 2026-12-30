@@ -32,8 +32,12 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   @override
   void initState() {
     super.initState();
-    final sizes = widget.product.sizes;
-    _size = sizes.contains('M') ? 'M' : sizes.first;
+    final product = widget.product;
+    // أول مقاس متوفر، ومنفضّل M لأنه الأكثر طلبًا.
+    final available = product.sizes.where(product.isAvailable);
+    _size = available.contains('M')
+        ? 'M'
+        : available.firstOrNull ?? product.sizes.first;
   }
 
   void _addToCart() {
@@ -105,11 +109,13 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
             BottomPanel(
               children: [
                 AppButton(
-                  label: context.tr(
-                    'add_to_cart',
-                    {'price': money(product.price * _quantity)},
-                  ),
-                  onPressed: _addToCart,
+                  label: product.soldOut
+                      ? context.tr('sold_out')
+                      : context.tr(
+                          'add_to_cart',
+                          {'price': money(product.price * _quantity)},
+                        ),
+                  onPressed: product.soldOut ? null : _addToCart,
                 ),
               ],
             ),
@@ -120,6 +126,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   }
 
   Widget _buildInfo(Product product) {
+    final left = product.stock[_size];
     final titleStyle = context.text.h1.copyWith(fontSize: 25);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -150,10 +157,23 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
               ChoiceButton(
                 label: context.sizeName(size),
                 selected: size == _size,
-                onPressed: () => setState(() => _size = size),
+                onPressed: product.isAvailable(size)
+                    ? () => setState(() {
+                          _size = size;
+                          _quantity = min(_quantity, product.maxFor(size));
+                        })
+                    : null,
               ),
           ],
         ),
+        // تنبيه لما تقرب الكمية تخلص.
+        if (left != null && left > 0 && left <= 5) ...[
+          const SizedBox(height: 10),
+          Text(
+            context.tr('only_left', {'n': left}),
+            style: context.text.label.copyWith(color: context.colors.accent),
+          ),
+        ],
         const SizedBox(height: 18),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -161,6 +181,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
             Text(context.tr('quantity'), style: context.text.label),
             QuantityPicker(
               quantity: _quantity,
+              max: product.maxFor(_size),
               onChanged: (value) => setState(() => _quantity = value),
             ),
           ],

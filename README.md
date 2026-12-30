@@ -14,7 +14,8 @@ The demo runs in any browser. Sign in with Google or create an account with your
 - **Accounts:** email with a verification link, Google sign-in, password reset
 - **Shopping:** categories, price filter, sorting, favorites, and a cart with undo
 - **Orders:** checkout, live order tracking, cancelling, and rating after delivery
-- **Admin screen:** see customer orders and update their status
+- **Stock:** each size has its own quantity, and sold-out items cannot be ordered
+- **Admin screen:** add and edit products with photos, manage stock, and update order status
 - **Light and dark themes**
 - **Runs on** Android and the web, from one codebase
 
@@ -24,7 +25,7 @@ The demo runs in any browser. Sign in with Google or create an account with your
 |---|---|---|
 | App | Flutter | Screens and state, using `setState` and `StreamBuilder` |
 | API | Node.js, Express | Creates, cancels and rates orders |
-| Database | Cloud Firestore | Products, carts, orders and live updates |
+| Database | Cloud Firestore | Products, photos, carts, orders and live updates |
 | Accounts | Firebase Authentication | Email and Google sign-in |
 | Hosting | Firebase Hosting, Render | Web app and API |
 
@@ -32,6 +33,7 @@ Some decisions worth a look:
 
 - **The server sets the price.** The app sends product ids and quantities. The API reads prices from the database, and Firestore rules stop the app from creating orders itself.
 - **A retry never creates a second order.** Each order carries its own request id, so a lost connection is safe. See `placeOrder` in `lib/services/store_service.dart`.
+- **Two people cannot buy the last item.** Stock is checked and taken in one database transaction, and cancelling an order puts it back.
 - **Order status is live.** When the shop updates an order, the customer sees the tracker move without refreshing.
 - **The shop opens even if the API is down.** Products fall back to Firestore.
 - **The stitch pattern is drawn in code** with `CustomPainter`, one stitch at a time.
@@ -65,7 +67,7 @@ Then publish `firestore.rules` in the Firebase console, and run the [API](https:
 
 ## Limits
 
-This is a portfolio project. Products and card payment are demo data, and there is no stock tracking yet.
+This is a portfolio project. The sample products and card payment are for demo only.
 
 ## Credits
 

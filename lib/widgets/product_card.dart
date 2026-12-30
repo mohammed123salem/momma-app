@@ -85,6 +85,25 @@ class ProductCard extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (product.soldOut)
+                  PositionedDirectional(
+                    bottom: 8,
+                    start: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: context.colors.surface,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        context.tr('sold_out'),
+                        style: context.text.label.copyWith(fontSize: 13),
+                      ),
+                    ),
+                  ),
                 PositionedDirectional(
                   top: 4,
                   end: 4,

@@ -5,6 +5,15 @@ import '../l10n/strings.dart';
 // \u200E علامة مخفية بتثبّت الاتجاه، فالدولار بيضل قبل الرقم جوا النص العربي.
 String money(int amount) => '\u200E\$$amount';
 
+// رقم من حقل نص، حتى لو مكتوب بالأرقام العربية. بترجع null إذا فاضي.
+int? readNumber(String text) {
+  final digits = text.trim().replaceAllMapped(
+        RegExp('[٠-٩]'),
+        (match) => '٠١٢٣٤٥٦٧٨٩'.indexOf(match[0]!).toString(),
+      );
+  return int.tryParse(digits);
+}
+
 // ---------- فحص الحقول ----------
 // كل دالة بترجع نص الخطأ، أو null إذا القيمة صح.
 
@@ -16,6 +25,17 @@ String? checkEmail(BuildContext context, String? value) {
 
 String? checkPassword(BuildContext context, String? value) =>
     (value ?? '').length >= 6 ? null : context.tr('err_password');
+
+String? checkPrice(BuildContext context, String? value) =>
+    (readNumber(value ?? '') ?? 0) > 0 ? null : context.tr('err_price_value');
+
+// السيرفر بيقبل مقاس لحد 20 حرف.
+String? checkSize(BuildContext context, String? value) {
+  final size = (value ?? '').trim();
+  return size.isNotEmpty && size.length <= 20
+      ? null
+      : context.tr('err_required');
+}
 
 String? checkRequired(BuildContext context, String? value) =>
     (value ?? '').trim().isNotEmpty ? null : context.tr('err_required');

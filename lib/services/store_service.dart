@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dio/dio.dart';
@@ -11,6 +12,7 @@ import '../utils/product_search.dart';
 import 'api_client.dart';
 import 'app_exception.dart';
 import 'auth_service.dart';
+import 'photo_service.dart';
 
 // خدمة المتجر.
 //
@@ -21,6 +23,7 @@ import 'auth_service.dart';
 //
 //   products/{id}   المنتجات، الكل بيقرأها والمدير بس بيعدّلها
 //   users/{uid}     بيانات المستخدم، ومعها المفضلة والسلة
+//   photos/{id}     صور المنتجات اللي رفعها المدير
 //   orders/{id}     الطلبات، وكل طلب فيه userId صاحبه
 //   admins/{uid}    المدراء
 class StoreService {
@@ -28,7 +31,6 @@ class StoreService {
   static final instance = StoreService._();
 
   static const shippingFee = 5;
-  static const maxQuantity = 9;
 
   final _api = ApiClient.instance;
   FirebaseFirestore get _db => FirebaseFirestore.instance;
@@ -136,6 +138,7 @@ class StoreService {
   int get cartCount => cart.fold(0, (total, item) => total + item.quantity);
   int get cartSubtotal => cart.fold(0, (total, item) => total + item.total);
   int get cartTotal => cart.isEmpty ? 0 : cartSubtotal + shippingFee;
+  bool get cartInStock => cart.every((item) => item.inStock);
 
   void addToCart(Product product, String size, int quantity) {
     final same =
@@ -149,7 +152,8 @@ class StoreService {
   }
 
   void setQuantity(CartItem item, int quantity) {
-    item.quantity = quantity.clamp(1, maxQuantity).toInt();
+    // أقل إشي 1، حتى لو القطعة خلصت. الحذف إله زر لحاله.
+    item.quantity = max(1, min(quantity, item.product.maxFor(item.size)));
     _saveCart();
   }
 
@@ -245,7 +249,9 @@ class StoreService {
           return _orderFromJson(data['order'] as Map<String, dynamic>);
         } on DioException catch (e) {
           final error = toAppException(e);
-          if (error.messageKey == 'err_price') await _refreshPrices();
+          // المتجر تغيّر من لما المستخدم فتحه: سعر أو كمية أو منتج انحذف.
+          const outdated = {'err_price', 'err_stock', 'err_gone'};
+          if (outdated.contains(error.messageKey)) await _refreshCart();
           throw error;
         }
       });
@@ -267,21 +273,21 @@ class StoreService {
         status: OrderStatus.values.byName(data['status'] as String),
       );
 
-  // بنجيب الأسعار الجديدة وبنحطها بالسلة، عشان المستخدم يشوفها.
-  Future<void> _refreshPrices() async {
+  // بنجيب الأسعار والكميات الجديدة وبنحطها بالسلة، عشان المستخدم يشوفها.
+  // المنتج اللي انحذف من المتجر بينشال من السلة.
+  Future<void> _refreshCart() async {
     products = await _loadProducts();
     final fresh = {for (final p in products) p.id: p};
     final updated = [
       for (final item in cart)
-        CartItem(
-          product: fresh[item.product.id] ?? item.product,
-          size: item.size,
-          quantity: item.quantity,
-        ),
+        if (fresh[item.product.id] case final product?
+            when product.sizes.contains(item.size))
+          CartItem(product: product, size: item.size, quantity: item.quantity),
     ];
     cart
       ..clear()
       ..addAll(updated);
+    _saveCart();
   }
 
   Future<void> cancelOrder(ShopOrder order) =>
@@ -304,14 +310,74 @@ class StoreService {
       .map((result) => result.docs.map(_readOrder).toList());
 
   Future<void> setOrderStatus(ShopOrder order, OrderStatus status) =>
+      // من السيرفر، لأن الإلغاء بيرجّع القطع للمخزون.
+      guard(
+        () => _api.post('/orders/${order.docId}/status', {'status': status.name}),
+      );
+
+  // المنتجات للمدير، بتتحدّث لحالها مع كل طلب أو تعديل.
+  Stream<List<Product>> watchProducts() =>
+      _products.orderBy('order').snapshots().map(
+            (result) => [
+              for (final doc in result.docs)
+                Product.fromMap(doc.id, doc.data()),
+            ],
+          );
+
+  // إضافة منتج، أو تعديله إذا before مش null.
+  // Transaction: يا بينحفظ كل إشي (الصورة والمنتج)، يا ولا إشي.
+  Future<void> saveProduct(
+    Product product, {
+    Product? before,
+    Uint8List? photo,
+  }) =>
       guard(() async {
+        // المنتج الجديد بيطلع أول واحد، فرقمه أصغر من أصغر رقم.
+        var order = 0;
+        if (before == null) {
+          final first = await _products.orderBy('order').limit(1).get();
+          if (first.docs.isNotEmpty) {
+            order = (first.docs.first['order'] as num).toInt() - 1;
+          }
+        }
+        final photoDoc = PhotoService.instance.photos.doc();
+        final data = {
+          ...product.toMap(),
+          if (photo != null)
+            'imageUrl': '${PhotoService.prefix}${photoDoc.id}',
+        };
+
         await _db.runTransaction(
-          (tx) async => tx.update(
-            _orders.doc(order.docId),
-            {'status': status.name},
-          ),
+          (tx) async {
+            if (before == null) {
+              tx.set(_products.doc(), {...data, 'order': order});
+            } else {
+              final doc = _products.doc(before.id);
+              final now = await tx.get(doc);
+              if (!now.exists) throw const AppException('err_product_gone');
+              tx.update(doc, {
+                ...data,
+                'stock': mergeStock(
+                  sizes: product.sizes,
+                  before: before.stock,
+                  after: product.stock,
+                  now: Product.fromMap(now.id, now.data()!).stock,
+                ),
+              });
+            }
+            if (photo != null) tx.set(photoDoc, {'bytes': Blob(photo)});
+          },
+          timeout: const Duration(seconds: 60), // الصورة ممكن تاخد وقت
         );
       });
+
+  // الطلبات القديمة ما بتتأثر، لأن فيها نسخة من الاسم والسعر.
+  // والصورة بنتركها، عشان تضل تظهر بهاي الطلبات.
+  Future<void> deleteProduct(Product product) => guard(
+        () => _db.runTransaction(
+          (tx) async => tx.delete(_products.doc(product.id)),
+        ),
+      );
 
   Future<void> uploadSampleProducts() => guard(() async {
         await _db.runTransaction((tx) async {
