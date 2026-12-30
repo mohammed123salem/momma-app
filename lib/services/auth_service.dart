@@ -5,6 +5,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import '../models/models.dart';
 import 'app_exception.dart';
+import 'notification_service.dart';
 import 'settings_service.dart';
 
 // الحسابات بـ Firebase Auth.
@@ -193,6 +194,7 @@ class AuthService {
       });
 
   Future<void> signOut() async {
+    await NotificationService.instance.signOut(); // قبل ما نفقد الصلاحية
     currentUser = null;
     isAdmin = false;
     if (_googleReady) await GoogleSignIn.instance.signOut();

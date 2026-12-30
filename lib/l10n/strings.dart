@@ -149,6 +149,10 @@ const strings = <String, List<String>>{
     'This product was deleted.',
     'حُذف هذا المنتج.',
   ],
+  'err_notifications': [
+    'We could not turn on notifications. Check your connection and try again.',
+    'تعذّر تشغيل الإشعارات. تأكد من اتصالك ثم حاول مرة أخرى.',
+  ],
   'err_photo': [
     'We could not use this photo. Try another one.',
     'تعذّر استخدام هذه الصورة. جرّب صورة أخرى.',
@@ -293,6 +297,19 @@ const strings = <String, List<String>>{
   'sign_out': ['Sign out', 'تسجيل الخروج'],
   'settings': ['Settings', 'الإعدادات'],
   'language': ['Language', 'اللغة'],
+  'notifications': ['Notifications', 'الإشعارات'],
+  'notify_text': [
+    'Know when your order status changes',
+    'لتعرف متى تتغير حالة طلبك',
+  ],
+  'notify_blocked': [
+    'Turned off for this app. Allow them in your device settings.',
+    'الإشعارات موقوفة لهذا التطبيق. اسمح بها من إعدادات جهازك.',
+  ],
+  'notify_unsupported': [
+    'On iPhone, add Momma to your home screen first, then open it from there.',
+    'على الآيفون، أضف Momma إلى الشاشة الرئيسية أولًا ثم افتحه منها.',
+  ],
   'appearance': ['Appearance', 'المظهر'],
   'theme_system': ['Auto', 'تلقائي'],
   'theme_light': ['Light', 'فاتح'],

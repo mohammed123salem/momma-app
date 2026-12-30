@@ -7,3 +7,9 @@ const apiUrl = String.fromEnvironment(
   'API_URL',
   defaultValue: 'https://momma-api.onrender.com',
 );
+
+// مفتاح إشعارات الويب، من Firebase Console:
+// Project settings ثم Cloud Messaging ثم Web Push certificates.
+// هاد المفتاح العام، فعادي يكون بالكود.
+const vapidKey =
+    'BP9wJ59u4TvRp1DQojEsmcq7V2dAMOey75xQ2Tjr4l-wpGddpCY7QyhsYJgPFs7oYvCj7vtt_b8w1e_Lje6AqrE';

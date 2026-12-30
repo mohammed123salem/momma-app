@@ -16,6 +16,7 @@ The demo runs in any browser. Sign in with Google or create an account with your
 - **Orders:** checkout, live order tracking, cancelling, and rating after delivery
 - **Stock:** each size has its own quantity, and sold-out items cannot be ordered
 - **Admin screen:** add and edit products with photos, manage stock, and update order status
+- **Push notifications:** new orders reach the shop, and status changes reach the customer, in their language
 - **Light and dark themes**
 - **Runs on** Android and the web, from one codebase
 
@@ -27,6 +28,7 @@ The demo runs in any browser. Sign in with Google or create an account with your
 | API | Node.js, Express | Creates, cancels and rates orders |
 | Database | Cloud Firestore | Products, photos, carts, orders and live updates |
 | Accounts | Firebase Authentication | Email and Google sign-in |
+| Notifications | Firebase Cloud Messaging | Sent by the API to phones and browsers |
 | Hosting | Firebase Hosting, Render | Web app and API |
 
 Some decisions worth a look:

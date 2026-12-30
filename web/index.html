@@ -21,15 +21,49 @@
     body { margin: 0; background: #A3123A; }
     /* بتظهر لحد ما يتحمّل التطبيق، بدل صفحة بيضا فاضية. */
     #loading {
-      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
       color: #fff; font: 800 52px system-ui, sans-serif; letter-spacing: -2px;
+    }
+    /* بتظهر بس إذا التحميل طوّل أو انقطع. */
+    #slow {
+      margin-top: 28px; padding: 0 32px; text-align: center;
+      font: 400 16px/1.6 system-ui, sans-serif; letter-spacing: 0;
+    }
+    #slow button {
+      margin-top: 16px; padding: 13px 28px; border: 0; border-radius: 14px;
+      background: #fff; color: #A3123A; font: 700 16px system-ui, sans-serif;
     }
   </style>
 </head>
 <body>
-  <div id="loading" role="status">momma</div>
+  <div id="loading" role="status">
+    momma
+    <div id="slow" hidden>
+      <div></div>
+      <button type="button" onclick="location.reload()"></button>
+    </div>
+  </div>
   <script>
-    addEventListener('flutter-first-frame', () => document.getElementById('loading')?.remove());
+    // إذا ملف ما وصل، التطبيق بيضل واقف. فبعد مدة بنعطي المستخدم زر يعيد المحاولة.
+    // التحميل بيضل شغال بالخلفية، وإذا كمّل بتختفي الرسالة لحالها.
+    function showSlow() {
+      const slow = document.getElementById('slow');
+      if (!slow) return; // التطبيق فتح
+      const arabic = navigator.language.startsWith('ar');
+      slow.dir = arabic ? 'rtl' : 'ltr';
+      slow.children[0].textContent = arabic
+        ? 'الاتصال بطيء. انتظر قليلًا أو حاول مرة أخرى.'
+        : 'The connection is slow. Wait a little, or try again.';
+      slow.children[1].textContent = arabic ? 'حاول مرة أخرى' : 'Try again';
+      slow.hidden = false;
+    }
+    const slowTimer = setTimeout(showSlow, 25000);
+
+    addEventListener('flutter-first-frame', () => {
+      clearTimeout(slowTimer);
+      document.getElementById('loading')?.remove();
+    });
   </script>
   <script>
     // النسخ القديمة كانت تحفظ التطبيق على الجهاز وتفتحه قبل ما تشوف الجديد.
@@ -37,7 +71,12 @@
     // تسجيل الدخول محفوظ بمكان ثاني، فما بيتأثر.
     async function clearOldVersion() {
       if (!('serviceWorker' in navigator)) return false;
-      const workers = await navigator.serviceWorker.getRegistrations();
+      const all = await navigator.serviceWorker.getRegistrations();
+      // ملف الإشعارات بنتركه، لأنه ما بيحفظ إشي من التطبيق.
+      const workers = all.filter((item) =>
+        (item.active ?? item.waiting ?? item.installing)?.scriptURL
+          .includes('flutter_service_worker'),
+      );
       if (workers.length === 0) return false;
       await Promise.all(workers.map((worker) => worker.unregister()));
       for (const name of await caches.keys()) await caches.delete(name);
@@ -50,6 +89,7 @@
     function start() {
       const script = document.createElement('script');
       script.src = 'flutter_bootstrap.js';
+      script.onerror = showSlow; // النت مقطوع، ما في داعي نستنى
       document.body.append(script);
     }
 

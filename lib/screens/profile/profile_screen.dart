@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../l10n/strings.dart';
 import '../../main.dart';
 import '../../services/auth_service.dart';
+import '../../services/notification_service.dart';
 import '../../services/settings_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/common.dart';
+import '../../widgets/notification_switch.dart';
 import '../admin/admin_screen.dart';
 import '../auth/sign_in_screen.dart';
 import '../orders/orders_screen.dart';
@@ -45,6 +49,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _setLanguage(String code) async {
     await SettingsService.instance.setLanguage(code);
+    // الإشعارات بتصير توصل باللغة الجديدة.
+    unawaited(NotificationService.instance.refresh());
     if (mounted) MommaApp.refresh(context); // بترسم كل التطبيق من جديد
   }
 
@@ -126,6 +132,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               onPressed: () => _setTheme(mode),
             ),
         ]),
+        const SizedBox(height: 20),
+        const NotificationSwitch(),
         const SizedBox(height: 28),
         AppButton(
           label: context.tr('sign_out'),

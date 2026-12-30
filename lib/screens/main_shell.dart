@@ -1,8 +1,12 @@
+import 'dart:async';
+
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/strings.dart';
 import '../models/models.dart';
 import '../services/auth_service.dart';
+import '../services/notification_service.dart';
 import '../services/store_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/helpers.dart';
@@ -36,11 +40,28 @@ class _MainShellState extends State<MainShell> {
 
   int _index = _home;
   LoadState _state = LoadState.loading;
+  late final StreamSubscription<RemoteMessage> _messages;
 
   @override
   void initState() {
     super.initState();
     _load();
+    unawaited(NotificationService.instance.refresh());
+    // أندرويد ما بيعرض الإشعار والتطبيق مفتوح، فبنعرضه إحنا كرسالة.
+    _messages = FirebaseMessaging.onMessage.listen((message) {
+      final notification = message.notification;
+      if (!mounted || notification == null) return;
+      showMessage(
+        context,
+        [notification.title, notification.body].nonNulls.join('\n'),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _messages.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {
