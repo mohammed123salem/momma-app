@@ -10,6 +10,7 @@ import '../../widgets/common.dart';
 import '../orders/orders_screen.dart';
 import 'admin_coupons_screen.dart';
 import 'admin_delivery_screen.dart';
+import 'admin_errors_screen.dart';
 import 'admin_products_screen.dart';
 
 // شاشة المدير: المنتجات والمخزون والتوصيل والكوبونات، ومتابعة طلبات كل الزبائن.
@@ -45,22 +46,36 @@ class _AdminScreenState extends State<AdminScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildLink(
-                    Icons.checkroom,
-                    'admin_products',
-                    const AdminProductsScreen(),
+                  Row(
+                    children: [
+                      _buildLink(
+                        Icons.checkroom,
+                        'admin_products',
+                        const AdminProductsScreen(),
+                      ),
+                      const SizedBox(width: 10),
+                      _buildLink(
+                        Icons.local_shipping_outlined,
+                        'admin_delivery',
+                        const AdminDeliveryScreen(),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 10),
-                  _buildLink(
-                    Icons.local_shipping_outlined,
-                    'admin_delivery',
-                    const AdminDeliveryScreen(),
-                  ),
-                  const SizedBox(height: 10),
-                  _buildLink(
-                    Icons.local_offer_outlined,
-                    'admin_coupons',
-                    const AdminCouponsScreen(),
+                  Row(
+                    children: [
+                      _buildLink(
+                        Icons.local_offer_outlined,
+                        'admin_coupons',
+                        const AdminCouponsScreen(),
+                      ),
+                      const SizedBox(width: 10),
+                      _buildLink(
+                        Icons.bug_report_outlined,
+                        'admin_errors',
+                        const AdminErrorsScreen(),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 20),
                   Text(context.tr('admin_orders'), style: context.text.h2),
@@ -82,35 +97,31 @@ class _AdminScreenState extends State<AdminScreen> {
     );
   }
 
-  // titleKey: مفتاح العنوان، والشرح تحته نفس المفتاح مع _text.
+  // مربعات صغيرة، عشان الطلبات تضل ظاهرة تحتها.
   Widget _buildLink(IconData icon, String titleKey, Widget screen) {
     final c = context.colors;
-    return Material(
-      color: c.soft,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
+    return Expanded(
+      child: Material(
+        color: c.soft,
         borderRadius: BorderRadius.circular(14),
-        onTap: () => openScreen<void>(context, screen),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Icon(icon, color: c.accent),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(context.tr(titleKey), style: context.text.item),
-                    Text(
-                      context.tr('${titleKey}_text'),
-                      style: context.text.small,
-                    ),
-                  ],
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => openScreen<void>(context, screen),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(icon, color: c.accent),
+                const SizedBox(height: 8),
+                Text(
+                  context.tr(titleKey),
+                  style: context.text.item,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-              Icon(Icons.chevron_right, color: c.muted),
-            ],
+              ],
+            ),
           ),
         ),
       ),

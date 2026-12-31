@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:momma_app/config.dart';
 import 'package:momma_app/data/mock_products.dart';
 import 'package:momma_app/data/privacy_policy.dart';
 import 'package:momma_app/l10n/strings.dart';
@@ -10,6 +13,7 @@ import 'package:momma_app/models/delivery.dart';
 import 'package:momma_app/models/models.dart';
 import 'package:momma_app/screens/orders/order_timeline.dart';
 import 'package:momma_app/services/app_exception.dart';
+import 'package:momma_app/services/error_reporter.dart';
 import 'package:momma_app/theme/app_theme.dart';
 import 'package:momma_app/utils/helpers.dart';
 import 'package:momma_app/utils/product_search.dart';
@@ -103,6 +107,38 @@ void main() {
     expect(amount.discountFor(120), 120); // ما بيزيد عن السعر
     expect(Coupon.cleanCode(' momma10 '), 'MOMMA10');
     expect(Coupon.codePattern.hasMatch('خصم'), isFalse);
+  });
+
+  test('only unexpected errors are reported', () {
+    expect(ErrorReporter.shouldReport(StateError('bug')), isTrue);
+    expect(ErrorReporter.shouldReport(TimeoutException('slow')), isFalse);
+    expect(ErrorReporter.shouldReport(const AppException('err_login')), isFalse);
+
+    DioException api(int? status) {
+      final request = RequestOptions(path: '/orders/abc/cancel');
+      return DioException(
+        requestOptions: request,
+        response: status == null
+            ? null
+            : Response(
+                requestOptions: request,
+                statusCode: status,
+                data: {
+                  'error': {'code': 'invalid_request'},
+                },
+              ),
+      );
+    }
+
+    expect(ErrorReporter.shouldReport(api(null)), isFalse); // بدون نت
+    expect(ErrorReporter.shouldReport(api(500)), isFalse); // السيرفر سجّله
+    expect(ErrorReporter.shouldReport(api(400)), isTrue);
+    expect(ErrorReporter.describe(api(400)), 'API 400 /orders');
+  });
+
+  test('the version is the same everywhere', () {
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    expect(pubspec, contains('version: $appVersion+'));
   });
 
   test('numbers typed on an Arabic keyboard', () {

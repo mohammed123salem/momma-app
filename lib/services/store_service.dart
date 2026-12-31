@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import '../data/mock_products.dart';
 import '../models/coupon.dart';
 import '../models/delivery.dart';
+import '../models/error_report.dart';
 import '../models/models.dart';
 import '../utils/product_search.dart';
 import 'api_client.dart';
@@ -31,6 +32,7 @@ import 'photo_service.dart';
 //   admins/{uid}    المدراء
 //   settings/delivery  مناطق التوصيل وأسعارها
 //   coupons/{code}  أكواد الخصم، المدير بس بيشوفها
+//   errors/{id}     تقارير الأخطاء، السيرفر بيكتبها والمدير بيشوفها
 class StoreService {
   StoreService._();
   static final instance = StoreService._();
@@ -497,6 +499,35 @@ class StoreService {
   Future<void> deleteCoupon(Coupon coupon) => guard(
         () => _db.runTransaction(
           (tx) async => tx.delete(_coupons.doc(coupon.code)),
+        ),
+      );
+
+  CollectionReference<Map<String, dynamic>> get _errors =>
+      _db.collection('errors');
+
+  Stream<List<ErrorReport>> watchErrors() => _errors
+      .orderBy('lastSeen', descending: true)
+      .limit(50)
+      .snapshots()
+      .map((result) => result.docs.map(_readError).toList());
+
+  ErrorReport _readError(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = doc.data();
+    return ErrorReport(
+      id: doc.id,
+      message: data['message'] as String,
+      stack: data['stack'] as String,
+      where: data['where'] as String,
+      platform: data['platform'] as String,
+      version: data['version'] as String,
+      count: (data['count'] as num).toInt(),
+      lastSeen: (data['lastSeen'] as Timestamp).toDate(),
+    );
+  }
+
+  Future<void> deleteError(ErrorReport error) => guard(
+        () => _db.runTransaction(
+          (tx) async => tx.delete(_errors.doc(error.id)),
         ),
       );
 

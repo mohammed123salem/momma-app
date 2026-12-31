@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
 
+import 'error_reporter.dart';
+
 // خطأ موحّد لكل التطبيق. بيحمل مفتاح ترجمة، والشاشة بتعرضه بلغة المستخدم.
 class AppException implements Exception {
   const AppException(this.messageKey);
@@ -82,7 +84,9 @@ AppException _fromApi(DioException error) {
 Future<T> guard<T>(Future<T> Function() action) async {
   try {
     return await action();
-  } catch (error) {
+  } catch (error, stack) {
+    // المستخدم بيشوف رسالة، والمدير بيوصله تقرير إذا الخطأ مش متوقع.
+    ErrorReporter.instance.report(error, stack);
     throw toAppException(error);
   }
 }

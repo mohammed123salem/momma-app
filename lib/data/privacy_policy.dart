@@ -25,11 +25,13 @@ const privacyPolicy = [
       '• Your name and email, to create your account. If you sign in with Google, we receive them, and your Google profile photo link, from Google.\n'
           '• Your phone and delivery address, if you enter them.\n'
           '• Your cart, favorites, orders, ratings and reviews, and the discount codes you used.\n'
-          '• If you turn on notifications: an identifier for your device, and your language.',
+          '• If you turn on notifications: an identifier for your device, and your language.\n'
+          '• If the app runs into an error: what went wrong, the type of device and the app version, without your name or account.',
       '• اسمك وبريدك الإلكتروني لإنشاء حسابك. وإن سجّلت الدخول عبر Google فنحصل عليهما، مع رابط صورة حسابك، من Google.\n'
           '• هاتفك وعنوان التوصيل إن أدخلتهما.\n'
           '• سلتك ومفضلتك وطلباتك وتقييماتك ومراجعاتك، وأكواد الخصم التي استخدمتها.\n'
-          '• إن فعّلت الإشعارات: معرّف لجهازك، ولغتك.',
+          '• إن فعّلت الإشعارات: معرّف لجهازك، ولغتك.\n'
+          '• إن حدث خطأ في التطبيق: وصف الخطأ ونوع الجهاز ونسخة التطبيق، دون اسمك أو حسابك.',
     ],
   ),
   PolicySection(

@@ -7,14 +7,21 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'firebase_options.dart'; // بيعمله أمر flutterfire configure
 import 'screens/auth/splash_screen.dart';
 import 'services/api_client.dart';
+import 'services/error_reporter.dart';
 import 'services/local_storage.dart';
 import 'services/settings_service.dart';
 import 'theme/app_theme.dart';
 import 'widgets/web_frame.dart';
 
-Future<void> main() async {
+void main() {
+  // المنطقة (Zone) بتلقط الأخطاء اللي بتصير بالخلفية، وخصوصًا على الويب.
+  runZonedGuarded(_start, ErrorReporter.instance.uncaught);
+}
+
+Future<void> _start() async {
   // لازم قبل أي await، عشان Flutter يكون جاهز.
   WidgetsFlutterBinding.ensureInitialized();
+  ErrorReporter.instance.install();
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );

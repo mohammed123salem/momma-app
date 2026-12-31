@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../config.dart';
 import '../../l10n/strings.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
@@ -57,7 +58,7 @@ class AboutScreen extends StatelessWidget {
                 Text(context.tr('about_text2'), style: body),
                 const SizedBox(height: 14),
                 Text(
-                  context.tr('version', {'v': '3.6.1'}),
+                  context.tr('version', {'v': appVersion}),
                   style: context.text.small,
                 ),
               ],
