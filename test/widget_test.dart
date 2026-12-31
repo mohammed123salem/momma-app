@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:momma_app/data/mock_products.dart';
 import 'package:momma_app/data/privacy_policy.dart';
 import 'package:momma_app/l10n/strings.dart';
+import 'package:momma_app/models/delivery.dart';
 import 'package:momma_app/models/models.dart';
 import 'package:momma_app/screens/orders/order_timeline.dart';
 import 'package:momma_app/services/app_exception.dart';
@@ -70,6 +71,21 @@ void main() {
       ),
       {'M': 3, 'L': 9},
     );
+  });
+
+  test('delivery fee depends on the area and the amount', () {
+    const gaza = DeliveryZone(id: 'g', name: 'Gaza', nameAr: 'غزة', fee: 3);
+    const settings = DeliverySettings(zones: [gaza], freeOver: 100);
+    expect(settings.feeFor(null, 50), isNull); // لازم يختار منطقته
+    expect(settings.feeFor(gaza, 99), 3);
+    expect(settings.feeFor(gaza, 100), 0);
+    expect(settings.leftForFree(80), 20);
+    expect(settings.leftForFree(100), isNull);
+    expect(const DeliverySettings().feeFor(null, 500), 5);
+    // الحفظ والقراءة بيرجّعوا نفس الإشي.
+    final copy = DeliverySettings.fromMap(settings.toMap());
+    expect(copy.toMap(), settings.toMap());
+    expect(copy.zone('g')?.nameAr, 'غزة');
   });
 
   test('numbers typed on an Arabic keyboard', () {

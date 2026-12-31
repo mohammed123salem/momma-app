@@ -89,6 +89,8 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                   const SizedBox(height: 4),
                   Text(context.tr('delivery'), style: text.h2),
                   const SizedBox(height: 4),
+                  if (order.zone case final zone?)
+                    Text(context.zoneName(zone), style: text.item),
                   Text(order.address, style: text.body),
                   const SizedBox(height: 16),
                   Text(context.tr('payment'), style: text.h2),

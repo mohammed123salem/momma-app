@@ -8,9 +8,10 @@ import '../../theme/app_theme.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/common.dart';
 import '../orders/orders_screen.dart';
+import 'admin_delivery_screen.dart';
 import 'admin_products_screen.dart';
 
-// شاشة المدير: المنتجات والمخزون، ومتابعة طلبات كل الزبائن.
+// شاشة المدير: المنتجات والمخزون والتوصيل، ومتابعة طلبات كل الزبائن.
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
 
@@ -43,7 +44,17 @@ class _AdminScreenState extends State<AdminScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildProductsLink(),
+                  _buildLink(
+                    Icons.checkroom,
+                    'admin_products',
+                    const AdminProductsScreen(),
+                  ),
+                  const SizedBox(height: 10),
+                  _buildLink(
+                    Icons.local_shipping_outlined,
+                    'admin_delivery',
+                    const AdminDeliveryScreen(),
+                  ),
                   const SizedBox(height: 20),
                   Text(context.tr('admin_orders'), style: context.text.h2),
                 ],
@@ -64,27 +75,28 @@ class _AdminScreenState extends State<AdminScreen> {
     );
   }
 
-  Widget _buildProductsLink() {
+  // titleKey: مفتاح العنوان، والشرح تحته نفس المفتاح مع _text.
+  Widget _buildLink(IconData icon, String titleKey, Widget screen) {
     final c = context.colors;
     return Material(
       color: c.soft,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: () => openScreen<void>(context, const AdminProductsScreen()),
+        onTap: () => openScreen<void>(context, screen),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              Icon(Icons.checkroom, color: c.accent),
+              Icon(icon, color: c.accent),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(context.tr('admin_products'), style: context.text.item),
+                    Text(context.tr(titleKey), style: context.text.item),
                     Text(
-                      context.tr('admin_products_text'),
+                      context.tr('${titleKey}_text'),
                       style: context.text.small,
                     ),
                   ],
@@ -99,7 +111,13 @@ class _AdminScreenState extends State<AdminScreen> {
   }
 
   Widget _buildOrder(ShopOrder order) {
-    final contact = [order.customer, order.phone, order.address]
+    final zone = order.zone;
+    final contact = [
+      order.customer,
+      order.phone,
+      if (zone != null) context.zoneName(zone),
+      order.address,
+    ]
         .where((text) => text.isNotEmpty)
         .join('\n');
     return Container(

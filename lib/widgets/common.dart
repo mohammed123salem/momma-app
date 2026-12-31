@@ -395,12 +395,14 @@ class PriceSummary extends StatelessWidget {
     super.key,
     required this.subtotal,
     required this.shipping,
+    this.leftForFree,
   });
 
   final int subtotal;
-  final int shipping;
+  final int? shipping; // null: المنطقة لسا مش مختارة
+  final int? leftForFree; // كم ضايل ليصير التوصيل مجاني
 
-  Widget _row(BuildContext context, String key, int amount, bool bold) {
+  Widget _row(BuildContext context, String key, String value, bool bold) {
     final c = context.colors;
     final style = TextStyle(
       fontSize: bold ? 18 : 15,
@@ -416,7 +418,7 @@ class PriceSummary extends StatelessWidget {
             context.tr(key),
             style: style.copyWith(color: bold ? c.ink : c.muted),
           ),
-          Text(money(amount), style: style),
+          Text(value, style: style),
         ],
       ),
     );
@@ -424,11 +426,43 @@ class PriceSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fee = shipping;
+    final left = leftForFree;
     return Column(
       children: [
-        _row(context, 'subtotal', subtotal, false),
-        _row(context, 'shipping', shipping, false),
-        _row(context, 'total', subtotal + shipping, true),
+        _row(context, 'subtotal', money(subtotal), false),
+        _row(
+          context,
+          'shipping',
+          switch (fee) {
+            null => context.tr('at_checkout'),
+            0 => context.tr('free'),
+            _ => money(fee),
+          },
+          false,
+        ),
+        if (left != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.local_shipping_outlined,
+                  size: 20,
+                  color: context.colors.accent,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    context.tr('free_left', {'price': money(left)}),
+                    style: context.text.label
+                        .copyWith(color: context.colors.accent),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (fee != null) _row(context, 'total', money(subtotal + fee), true),
       ],
     );
   }

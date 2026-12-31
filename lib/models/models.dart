@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'delivery.dart';
+
 // الموديلات: شكل البيانات اللي بيتعامل معها التطبيق.
 //
 // toMap بتحوّل الكائن لـ Map عشان نحفظه بـ Firestore، و fromMap بترجّعه كائن.
@@ -148,6 +150,7 @@ class ShopOrder {
     required this.address,
     this.customer = '',
     this.phone = '',
+    this.zone,
     this.status = OrderStatus.preparing,
     this.rating,
     this.review = '',
@@ -162,6 +165,7 @@ class ShopOrder {
   final String address;
   final String customer;
   final String phone;
+  final DeliveryZone? zone; // null بالطلبات القديمة
   final OrderStatus status;
   final int? rating; // null يعني لسا ما انعمل تقييم
   final String review;

@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../models/delivery.dart';
 import '../models/models.dart';
 
 // كل نصوص التطبيق: [إنجليزي، عربي].
@@ -145,6 +146,10 @@ const strings = <String, List<String>>{
     'We do not have enough of one item. Check the quantities in the cart.',
     'الكمية المتوفرة من أحد المنتجات لا تكفي. راجع الكميات في السلة.',
   ],
+  'err_zone': [
+    'Delivery areas have changed. Choose yours again.',
+    'تغيّرت مناطق التوصيل. اختر منطقتك من جديد.',
+  ],
   'err_product_gone': [
     'This product was deleted.',
     'حُذف هذا المنتج.',
@@ -239,6 +244,14 @@ const strings = <String, List<String>>{
   'address_first': [
     'Add a delivery address first.',
     'أضف عنوان التوصيل أولًا.',
+  ],
+  'zone': ['Delivery area', 'منطقة التوصيل'],
+  'zone_first': ['Choose your delivery area.', 'اختر منطقة التوصيل.'],
+  'free': ['Free', 'مجاني'],
+  'at_checkout': ['Set at payment', 'يُحدد عند الدفع'],
+  'free_left': [
+    'Add {price} more for free delivery',
+    'أضف بقيمة {price} ليصبح التوصيل مجانيًا',
   ],
   'pay_with': ['Pay with', 'طريقة الدفع'],
   'pay_cash': ['Cash on delivery', 'الدفع عند الاستلام'],
@@ -373,6 +386,29 @@ const strings = <String, List<String>>{
     'Add your first product, or start with 12 samples.',
     'أضف أول منتج، أو ابدأ بـ12 منتجًا تجريبيًا.',
   ],
+  'admin_delivery': ['Delivery', 'التوصيل'],
+  'admin_delivery_text': [
+    'Areas, fees and free delivery',
+    'المناطق والأسعار والتوصيل المجاني',
+  ],
+  'delivery_saved': ['Delivery settings saved.', 'تم حفظ إعدادات التوصيل.'],
+  'free_delivery': ['Free delivery', 'التوصيل المجاني'],
+  'free_on': ['On', 'مفعّل'],
+  'free_off': ['Off', 'متوقف'],
+  'free_from': [
+    'Free for orders from (dollars)',
+    'مجاني للطلبات بدءًا من (دولار)',
+  ],
+  'zones': ['Areas', 'المناطق'],
+  'zones_text': [
+    'Customers choose their area when they pay.',
+    'يختار الزبون منطقته عند الدفع.',
+  ],
+  'zones_none': [
+    'Without areas, delivery costs {price} for everyone.',
+    'بدون مناطق، سعر التوصيل {price} للجميع.',
+  ],
+  'zone_add': ['Add an area', 'إضافة منطقة'],
   'product_add': ['Add product', 'إضافة منتج'],
   'product_edit': ['Edit product', 'تعديل المنتج'],
   'product_saved': ['Product saved.', 'تم حفظ المنتج.'],
@@ -446,6 +482,8 @@ extension Translate on BuildContext {
 
   String productName(Product p) => isArabic ? p.nameAr : p.name;
   String productText(Product p) => isArabic ? p.descriptionAr : p.description;
+
+  String zoneName(DeliveryZone zone) => isArabic ? zone.nameAr : zone.name;
 
   String sizeName(String size) =>
       size == oneSize ? (isArabic ? 'مقاس واحد' : 'One size') : size;

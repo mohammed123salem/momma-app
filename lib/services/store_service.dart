@@ -7,11 +7,13 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../data/mock_products.dart';
+import '../models/delivery.dart';
 import '../models/models.dart';
 import '../utils/product_search.dart';
 import 'api_client.dart';
 import 'app_exception.dart';
 import 'auth_service.dart';
+import 'local_storage.dart';
 import 'photo_service.dart';
 
 // خدمة المتجر.
@@ -26,11 +28,10 @@ import 'photo_service.dart';
 //   photos/{id}     صور المنتجات اللي رفعها المدير
 //   orders/{id}     الطلبات، وكل طلب فيه userId صاحبه
 //   admins/{uid}    المدراء
+//   settings/delivery  مناطق التوصيل وأسعارها
 class StoreService {
   StoreService._();
   static final instance = StoreService._();
-
-  static const shippingFee = 5;
 
   final _api = ApiClient.instance;
   FirebaseFirestore get _db => FirebaseFirestore.instance;
@@ -42,12 +43,17 @@ class StoreService {
   List<Product> products = [];
   final Set<String> favoriteIds = {};
   final List<CartItem> cart = [];
+  DeliverySettings delivery = const DeliverySettings();
 
   // ---------- التحميل ----------
 
   // userData: مستند المستخدم اللي جابته AuthService.
   Future<void> load(Map<String, dynamic> userData) => guard(() async {
-        products = await _loadProducts();
+        // مع بعض، عشان ما نستنى وحدة ورا الثانية.
+        await Future.wait([
+          _loadProducts().then((list) => products = list),
+          _loadDelivery(),
+        ]);
 
         favoriteIds
           ..clear()
@@ -96,6 +102,23 @@ class StoreService {
     ];
   }
 
+  Future<void> _loadDelivery() async {
+    try {
+      delivery = await _fetchDelivery() ?? const DeliverySettings();
+    } on FirebaseException catch (e) {
+      // المتجر بيضل يفتح. وإذا السعر طلع غلط، السيرفر بيرفض الطلب وبنحدّثه.
+      debugPrint('Could not load delivery settings: ${e.code}');
+    }
+  }
+
+  DocumentReference<Map<String, dynamic>> get _deliveryDoc =>
+      _db.collection('settings').doc('delivery');
+
+  Future<DeliverySettings?> _fetchDelivery([GetOptions? options]) async {
+    final data = (await _deliveryDoc.get(options)).data();
+    return data == null ? null : DeliverySettings.fromMap(data);
+  }
+
   // حفظ المفضلة والسلة. ما بنستنى السيرفر، فالزر بيستجيب فورًا،
   // وبدون نت Firestore بيبعت التغيير لحاله لما يرجع الاتصال.
   void _saveUser(Map<String, dynamic> data) {
@@ -137,7 +160,9 @@ class StoreService {
 
   int get cartCount => cart.fold(0, (total, item) => total + item.quantity);
   int get cartSubtotal => cart.fold(0, (total, item) => total + item.total);
-  int get cartTotal => cart.isEmpty ? 0 : cartSubtotal + shippingFee;
+  int get cartTotal => cart.isEmpty ? 0 : cartSubtotal + (shippingFee ?? 0);
+  // null: الزبون لسا ما اختار منطقته.
+  int? get shippingFee => delivery.feeFor(zone, cartSubtotal);
   bool get cartInStock => cart.every((item) => item.inStock);
 
   void addToCart(Product product, String size, int quantity) {
@@ -169,6 +194,14 @@ class StoreService {
     _saveCart();
   }
 
+  // ---------- منطقة التوصيل ----------
+
+  // بنتذكرها على الجهاز، فالزبون بيختارها مرة وحدة بس.
+  DeliveryZone? get zone => delivery.zone(LocalStorage.getText('zone'));
+
+  Future<void> setZone(DeliveryZone zone) =>
+      LocalStorage.setText('zone', zone.id);
+
   // ---------- الطلبات ----------
 
   // Stream: Firestore بيبعت نسخة جديدة كل ما يتغير إشي،
@@ -187,6 +220,10 @@ class StoreService {
       .where((doc) => doc.exists)
       .map(_readOrder);
 
+  DeliveryZone? _readZone(Object? data) => data == null
+      ? null
+      : DeliveryZone.fromMap(Map<String, dynamic>.from(data as Map));
+
   ShopOrder _readOrder(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data()!;
     return ShopOrder(
@@ -203,6 +240,7 @@ class StoreService {
       address: data['address'] as String,
       customer: data['customer'] as String? ?? '',
       phone: data['phone'] as String? ?? '',
+      zone: _readZone(data['zone']),
       status: OrderStatus.values.byName(data['status'] as String),
       rating: (data['rating'] as num?)?.toInt(),
       review: data['review'] as String? ?? '',
@@ -226,6 +264,7 @@ class StoreService {
           ],
           'payment': payment.name,
           'address': address,
+          if (zone case final zone?) 'zoneId': zone.id,
           // مش السعر اللي بندفعه، بس السعر اللي شافه المستخدم.
           // إذا طلع مختلف عن حساب السيرفر، بيرفض الطلب.
           'expectedTotal': cartTotal,
@@ -249,8 +288,8 @@ class StoreService {
           return _orderFromJson(data['order'] as Map<String, dynamic>);
         } on DioException catch (e) {
           final error = toAppException(e);
-          // المتجر تغيّر من لما المستخدم فتحه: سعر أو كمية أو منتج انحذف.
-          const outdated = {'err_price', 'err_stock', 'err_gone'};
+          // المتجر تغيّر من لما المستخدم فتحه: سعر أو كمية أو توصيل أو منتج انحذف.
+          const outdated = {'err_price', 'err_stock', 'err_gone', 'err_zone'};
           if (outdated.contains(error.messageKey)) await _refreshCart();
           throw error;
         }
@@ -270,6 +309,7 @@ class StoreService {
         shipping: data['shipping'] as int,
         payment: PaymentMethod.values.byName(data['payment'] as String),
         address: data['address'] as String,
+        zone: _readZone(data['zone']),
         status: OrderStatus.values.byName(data['status'] as String),
       );
 
@@ -277,6 +317,7 @@ class StoreService {
   // المنتج اللي انحذف من المتجر بينشال من السلة.
   Future<void> _refreshCart() async {
     products = await _loadProducts();
+    await _loadDelivery();
     final fresh = {for (final p in products) p.id: p};
     final updated = [
       for (final item in cart)
@@ -378,6 +419,20 @@ class StoreService {
           (tx) async => tx.delete(_products.doc(product.id)),
         ),
       );
+
+  // من السيرفر مباشرة، عشان المدير ما يعدّل على نسخة قديمة.
+  // null: المدير لسا ما حفظ إعدادات.
+  Future<DeliverySettings?> readDelivery() =>
+      guard(() => _fetchDelivery(const GetOptions(source: Source.server)));
+
+  Future<void> saveDelivery(DeliverySettings settings) => guard(() async {
+        await _db.runTransaction(
+          (tx) async => tx.set(_deliveryDoc, settings.toMap()),
+        );
+        delivery = settings;
+      });
+
+  String newId() => _products.doc().id;
 
   Future<void> uploadSampleProducts() => guard(() async {
         await _db.runTransaction((tx) async {

@@ -62,6 +62,7 @@ AppException _fromApi(DioException error) {
           'product_gone': 'err_gone',
           'invalid_size': 'err_gone',
           'out_of_stock': 'err_stock',
+          'choose_zone': 'err_zone',
           'forbidden': 'err_permission',
           'not_cancellable': 'err_cancel',
           'order_on_the_way': 'err_on_the_way',

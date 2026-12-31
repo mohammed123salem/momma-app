@@ -15,6 +15,7 @@ The demo runs in any browser. Sign in with Google or create an account with your
 - **Shopping:** categories, price filter, sorting, favorites, and a cart with undo
 - **Orders:** checkout, live order tracking, cancelling, and rating after delivery
 - **Stock:** each size has its own quantity, and sold-out items cannot be ordered
+- **Delivery:** fees by area, and free delivery over an amount the shop chooses
 - **Admin screen:** add and edit products with photos, manage stock, and update order status
 - **Push notifications:** new orders reach the shop, and status changes reach the customer, in their language
 - **Privacy:** a plain-language policy in both languages, and account deletion inside the app

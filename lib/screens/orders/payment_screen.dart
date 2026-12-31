@@ -34,6 +34,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
       showMessage(context, context.tr('address_first'));
       return;
     }
+    if (StoreService.instance.shippingFee == null) {
+      showMessage(context, context.tr('zone_first'));
+      return;
+    }
     setState(() => _loading = true);
     try {
       final order = await StoreService.instance.placeOrder(
@@ -73,6 +77,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   Text(context.tr('deliver_to'), style: context.text.h2),
                   const SizedBox(height: 12),
                   _buildAddress(),
+                  if (store.delivery.zones.isNotEmpty) ..._buildZones(store),
                   const SizedBox(height: 22),
                   Text(context.tr('pay_with'), style: context.text.h2),
                   const SizedBox(height: 12),
@@ -84,7 +89,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   const SizedBox(height: 12),
                   PriceSummary(
                     subtotal: store.cartSubtotal,
-                    shipping: StoreService.shippingFee,
+                    shipping: store.shippingFee,
+                    leftForFree: store.delivery.leftForFree(store.cartSubtotal),
                   ),
                 ],
               ),
@@ -92,10 +98,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
             BottomPanel(
               children: [
                 AppButton(
-                  label: context.tr(
-                    'place_order',
-                    {'price': money(store.cartTotal)},
-                  ),
+                  label: store.shippingFee == null
+                      ? context.tr('zone_first')
+                      : context.tr(
+                          'place_order',
+                          {'price': money(store.cartTotal)},
+                        ),
                   loading: _loading,
                   onPressed: _placeOrder,
                 ),
@@ -105,6 +113,36 @@ class _PaymentScreenState extends State<PaymentScreen> {
         ),
       ),
     );
+  }
+
+  List<Widget> _buildZones(StoreService store) {
+    // إذا وصل حد التوصيل المجاني، السعر ما عاد مهم.
+    final isFree = store.delivery.freeOver != null &&
+        store.delivery.leftForFree(store.cartSubtotal) == null;
+    return [
+      const SizedBox(height: 22),
+      Text(context.tr('zone'), style: context.text.h2),
+      const SizedBox(height: 12),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final zone in store.delivery.zones)
+            ChoiceButton(
+              label: isFree || zone.fee == 0
+                  ? '${context.zoneName(zone)} · ${context.tr('free')}'
+                  : '${context.zoneName(zone)} · ${money(zone.fee)}',
+              selected: zone.id == store.zone?.id,
+              onPressed: _loading
+                  ? null
+                  : () async {
+                      await store.setZone(zone);
+                      if (mounted) setState(() {});
+                    },
+            ),
+        ],
+      ),
+    ];
   }
 
   Widget _buildAddress() {
