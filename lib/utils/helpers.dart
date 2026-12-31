@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/strings.dart';
+import '../models/coupon.dart';
 
 // \u200E علامة مخفية بتثبّت الاتجاه، فالدولار بيضل قبل الرقم جوا النص العربي.
 String money(int amount) => '\u200E\$$amount';
+
+// قيمة الكوبون: "10%" أو "$5".
+String couponValue(Coupon coupon) =>
+    coupon.isPercent ? '\u200E${coupon.value}%' : money(coupon.value);
 
 // رقم من حقل نص، حتى لو مكتوب بالأرقام العربية. بترجع null إذا فاضي.
 int? readNumber(String text) {

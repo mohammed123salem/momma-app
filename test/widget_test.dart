@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:momma_app/data/mock_products.dart';
 import 'package:momma_app/data/privacy_policy.dart';
 import 'package:momma_app/l10n/strings.dart';
+import 'package:momma_app/models/coupon.dart';
 import 'package:momma_app/models/delivery.dart';
 import 'package:momma_app/models/models.dart';
 import 'package:momma_app/screens/orders/order_timeline.dart';
@@ -86,6 +87,22 @@ void main() {
     final copy = DeliverySettings.fromMap(settings.toMap());
     expect(copy.toMap(), settings.toMap());
     expect(copy.zone('g')?.nameAr, 'غزة');
+  });
+
+  test('coupon discounts match the server', () {
+    const percent = Coupon(
+      code: 'SAVE10',
+      isPercent: true,
+      value: 10,
+      minSubtotal: 100,
+    );
+    expect(percent.discountFor(99), 0); // أقل من الحد
+    expect(percent.discountFor(120), 12);
+    expect(percent.discountFor(125), 13); // 12.5 بتتقرّب لفوق
+    const amount = Coupon(code: 'BIG', isPercent: false, value: 200);
+    expect(amount.discountFor(120), 120); // ما بيزيد عن السعر
+    expect(Coupon.cleanCode(' momma10 '), 'MOMMA10');
+    expect(Coupon.codePattern.hasMatch('خصم'), isFalse);
   });
 
   test('numbers typed on an Arabic keyboard', () {

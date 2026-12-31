@@ -89,6 +89,7 @@ class CartScreen extends StatelessWidget {
               PriceSummary(
                 subtotal: store.cartSubtotal,
                 shipping: store.shippingFee,
+                discount: store.discount,
                 leftForFree: store.delivery.leftForFree(store.cartSubtotal),
               ),
               const SizedBox(height: 4),

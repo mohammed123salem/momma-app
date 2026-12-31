@@ -396,11 +396,13 @@ class PriceSummary extends StatelessWidget {
     required this.subtotal,
     required this.shipping,
     this.leftForFree,
+    this.discount = 0,
   });
 
   final int subtotal;
   final int? shipping; // null: المنطقة لسا مش مختارة
   final int? leftForFree; // كم ضايل ليصير التوصيل مجاني
+  final int discount;
 
   Widget _row(BuildContext context, String key, String value, bool bold) {
     final c = context.colors;
@@ -431,6 +433,8 @@ class PriceSummary extends StatelessWidget {
     return Column(
       children: [
         _row(context, 'subtotal', money(subtotal), false),
+        if (discount > 0)
+          _row(context, 'discount', '\u200E-${money(discount)}', false),
         _row(
           context,
           'shipping',
@@ -462,7 +466,7 @@ class PriceSummary extends StatelessWidget {
               ],
             ),
           ),
-        if (fee != null) _row(context, 'total', money(subtotal + fee), true),
+        if (fee != null) _row(context, 'total', money(subtotal - discount + fee), true),
       ],
     );
   }

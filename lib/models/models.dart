@@ -151,6 +151,8 @@ class ShopOrder {
     this.customer = '',
     this.phone = '',
     this.zone,
+    this.coupon,
+    this.discount = 0,
     this.status = OrderStatus.preparing,
     this.rating,
     this.review = '',
@@ -166,12 +168,14 @@ class ShopOrder {
   final String customer;
   final String phone;
   final DeliveryZone? zone; // null بالطلبات القديمة
+  final String? coupon; // كود الخصم إذا استخدم واحد
+  final int discount;
   final OrderStatus status;
   final int? rating; // null يعني لسا ما انعمل تقييم
   final String review;
 
   int get subtotal => items.fold(0, (total, item) => total + item.total);
-  int get total => subtotal + shipping;
+  int get total => subtotal - discount + shipping;
   int get itemCount => items.fold(0, (total, item) => total + item.quantity);
 }
 

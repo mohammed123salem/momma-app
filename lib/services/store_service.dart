@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../data/mock_products.dart';
+import '../models/coupon.dart';
 import '../models/delivery.dart';
 import '../models/models.dart';
 import '../utils/product_search.dart';
@@ -29,6 +30,7 @@ import 'photo_service.dart';
 //   orders/{id}     الطلبات، وكل طلب فيه userId صاحبه
 //   admins/{uid}    المدراء
 //   settings/delivery  مناطق التوصيل وأسعارها
+//   coupons/{code}  أكواد الخصم، المدير بس بيشوفها
 class StoreService {
   StoreService._();
   static final instance = StoreService._();
@@ -44,6 +46,7 @@ class StoreService {
   final Set<String> favoriteIds = {};
   final List<CartItem> cart = [];
   DeliverySettings delivery = const DeliverySettings();
+  Coupon? coupon; // الكود اللي طبّقه الزبون على السلة
 
   // ---------- التحميل ----------
 
@@ -59,6 +62,7 @@ class StoreService {
           ..clear()
           ..addAll(List<String>.from(userData['favorites'] as List? ?? []));
 
+        coupon = null; // ممكن دخل مستخدم ثاني
         cart.clear();
         for (final item in userData['cart'] as List? ?? []) {
           final data = Map<String, dynamic>.from(item as Map);
@@ -160,7 +164,9 @@ class StoreService {
 
   int get cartCount => cart.fold(0, (total, item) => total + item.quantity);
   int get cartSubtotal => cart.fold(0, (total, item) => total + item.total);
-  int get cartTotal => cart.isEmpty ? 0 : cartSubtotal + (shippingFee ?? 0);
+  int get cartTotal =>
+      cart.isEmpty ? 0 : cartSubtotal - discount + (shippingFee ?? 0);
+  int get discount => coupon?.discountFor(cartSubtotal) ?? 0;
   // null: الزبون لسا ما اختار منطقته.
   int? get shippingFee => delivery.feeFor(zone, cartSubtotal);
   bool get cartInStock => cart.every((item) => item.inStock);
@@ -202,6 +208,14 @@ class StoreService {
   Future<void> setZone(DeliveryZone zone) =>
       LocalStorage.setText('zone', zone.id);
 
+  // ---------- كود الخصم ----------
+
+  // السيرفر بيتأكد من الكود. وبيتأكد مرة ثانية وقت الطلب.
+  Future<void> applyCoupon(String code) => guard(() async {
+        final data = await _api.post('/coupons/check', {'code': code});
+        coupon = Coupon.fromMap(code, data['coupon'] as Map<String, dynamic>);
+      });
+
   // ---------- الطلبات ----------
 
   // Stream: Firestore بيبعت نسخة جديدة كل ما يتغير إشي،
@@ -241,6 +255,8 @@ class StoreService {
       customer: data['customer'] as String? ?? '',
       phone: data['phone'] as String? ?? '',
       zone: _readZone(data['zone']),
+      coupon: data['coupon'] as String?,
+      discount: (data['discount'] as num?)?.toInt() ?? 0,
       status: OrderStatus.values.byName(data['status'] as String),
       rating: (data['rating'] as num?)?.toInt(),
       review: data['review'] as String? ?? '',
@@ -265,6 +281,8 @@ class StoreService {
           'payment': payment.name,
           'address': address,
           if (zone case final zone?) 'zoneId': zone.id,
+          // إذا السلة أقل من حد الكوبون، بنطلب بدونه وبيضل للمرة الجاي.
+          if (discount > 0) 'coupon': coupon!.code,
           // مش السعر اللي بندفعه، بس السعر اللي شافه المستخدم.
           // إذا طلع مختلف عن حساب السيرفر، بيرفض الطلب.
           'expectedTotal': cartTotal,
@@ -285,12 +303,16 @@ class StoreService {
           );
           _lastContent = '';
           cart.clear();
+          coupon = null;
           return _orderFromJson(data['order'] as Map<String, dynamic>);
         } on DioException catch (e) {
           final error = toAppException(e);
           // المتجر تغيّر من لما المستخدم فتحه: سعر أو كمية أو توصيل أو منتج انحذف.
           const outdated = {'err_price', 'err_stock', 'err_gone', 'err_zone'};
           if (outdated.contains(error.messageKey)) await _refreshCart();
+          // الكود انتهى أو انستخدم بهالوقت، فبنشيله والمستخدم بيشوف السعر بدونه.
+          const couponErrors = {'err_coupon', 'err_coupon_used'};
+          if (couponErrors.contains(error.messageKey)) coupon = null;
           throw error;
         }
       });
@@ -310,6 +332,8 @@ class StoreService {
         payment: PaymentMethod.values.byName(data['payment'] as String),
         address: data['address'] as String,
         zone: _readZone(data['zone']),
+        coupon: data['coupon'] as String?,
+        discount: data['discount'] as int? ?? 0,
         status: OrderStatus.values.byName(data['status'] as String),
       );
 
@@ -431,6 +455,50 @@ class StoreService {
         );
         delivery = settings;
       });
+
+  CollectionReference<Map<String, dynamic>> get _coupons =>
+      _db.collection('coupons');
+
+  Stream<List<Coupon>> watchCoupons() => _coupons.snapshots().map(
+        (result) => [
+          for (final doc in result.docs)
+            Coupon.fromMap(
+              doc.id,
+              doc.data(),
+              expires: (doc.data()['expires'] as Timestamp?)?.toDate(),
+            ),
+        ],
+      );
+
+  Future<void> saveCoupon(Coupon coupon, {required bool isNew}) =>
+      guard(() async {
+        final doc = _coupons.doc(coupon.code);
+        final expires = coupon.expires;
+        final data = {
+          'type': coupon.isPercent ? 'percent' : 'amount',
+          'value': coupon.value,
+          'minSubtotal': coupon.minSubtotal,
+          'maxUses': coupon.maxUses,
+          'expires': expires == null ? null : Timestamp.fromDate(expires),
+          'active': coupon.active,
+        };
+        await _db.runTransaction((tx) async {
+          final exists = (await tx.get(doc)).exists;
+          if (isNew && exists) throw const AppException('err_coupon_exists');
+          // used ما بنلمسه بالتعديل، لأن السيرفر بيزيده مع كل طلب.
+          if (exists) {
+            tx.update(doc, data);
+          } else {
+            tx.set(doc, {...data, 'used': 0});
+          }
+        });
+      });
+
+  Future<void> deleteCoupon(Coupon coupon) => guard(
+        () => _db.runTransaction(
+          (tx) async => tx.delete(_coupons.doc(coupon.code)),
+        ),
+      );
 
   String newId() => _products.doc().id;
 

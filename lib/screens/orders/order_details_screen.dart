@@ -103,6 +103,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                   PriceSummary(
                     subtotal: order.subtotal,
                     shipping: order.shipping,
+                    discount: order.discount,
                   ),
                   if (order.rating != null) ..._buildRating(order),
                 ],

@@ -8,10 +8,11 @@ import '../../theme/app_theme.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/common.dart';
 import '../orders/orders_screen.dart';
+import 'admin_coupons_screen.dart';
 import 'admin_delivery_screen.dart';
 import 'admin_products_screen.dart';
 
-// شاشة المدير: المنتجات والمخزون والتوصيل، ومتابعة طلبات كل الزبائن.
+// شاشة المدير: المنتجات والمخزون والتوصيل والكوبونات، ومتابعة طلبات كل الزبائن.
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
 
@@ -54,6 +55,12 @@ class _AdminScreenState extends State<AdminScreen> {
                     Icons.local_shipping_outlined,
                     'admin_delivery',
                     const AdminDeliveryScreen(),
+                  ),
+                  const SizedBox(height: 10),
+                  _buildLink(
+                    Icons.local_offer_outlined,
+                    'admin_coupons',
+                    const AdminCouponsScreen(),
                   ),
                   const SizedBox(height: 20),
                   Text(context.tr('admin_orders'), style: context.text.h2),
@@ -149,6 +156,11 @@ class _AdminScreenState extends State<AdminScreen> {
               '${item.quantity} × ${context.productName(item.product)}, '
               '${context.sizeName(item.size)}',
               style: context.text.label,
+            ),
+          if (order.coupon case final code?)
+            Text(
+              '$code: \u200E-${money(order.discount)}',
+              style: context.text.small,
             ),
           const SizedBox(height: 14),
           Wrap(

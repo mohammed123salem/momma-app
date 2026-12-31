@@ -9,6 +9,7 @@ import '../../theme/app_theme.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/common.dart';
 import '../profile/edit_profile_screen.dart';
+import 'coupon_field.dart';
 import 'payment_success_screen.dart';
 
 class PaymentScreen extends StatefulWidget {
@@ -85,11 +86,19 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   const SizedBox(height: 12),
                   _buildOption(PaymentMethod.card, Icons.credit_card),
                   const SizedBox(height: 22),
+                  Text(context.tr('coupon'), style: context.text.h2),
+                  const SizedBox(height: 12),
+                  CouponField(
+                    enabled: !_loading,
+                    onChanged: () => setState(() {}),
+                  ),
+                  const SizedBox(height: 22),
                   Text(context.tr('summary'), style: context.text.h2),
                   const SizedBox(height: 12),
                   PriceSummary(
                     subtotal: store.cartSubtotal,
                     shipping: store.shippingFee,
+                    discount: store.discount,
                     leftForFree: store.delivery.leftForFree(store.cartSubtotal),
                   ),
                 ],

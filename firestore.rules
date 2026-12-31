@@ -34,6 +34,11 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // أكواد الخصم: الزبون ما بيقدر يشوف القائمة، السيرفر بيفحصله الكود.
+    match /coupons/{code} {
+      allow read, write: if isAdmin();
+    }
+
     // أجهزة الإشعارات: كل واحد بيسجّل جهازه لنفسه بس، والسيرفر بيقرأهم.
     match /devices/{token} {
       allow create, update: if signedIn()

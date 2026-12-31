@@ -1,7 +1,7 @@
 name: momma_app
 description: Momma Fashions, a bilingual clothing store app built with Flutter.
 publish_to: 'none'
-version: 3.5.0+11
+version: 3.6.1+13
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
