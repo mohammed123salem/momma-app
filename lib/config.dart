@@ -13,3 +13,6 @@ const apiUrl = String.fromEnvironment(
 // هاد المفتاح العام، فعادي يكون بالكود.
 const vapidKey =
     'BP9wJ59u4TvRp1DQojEsmcq7V2dAMOey75xQ2Tjr4l-wpGddpCY7QyhsYJgPFs7oYvCj7vtt_b8w1e_Lje6AqrE';
+
+// إيميل التواصل بسياسة الخصوصية. إذا غيّرته، غيّره كمان بـ web/privacy.html.
+const supportEmail = 'mh312zz22@gmail.com';

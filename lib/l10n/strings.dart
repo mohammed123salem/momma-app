@@ -153,6 +153,14 @@ const strings = <String, List<String>>{
     'We could not turn on notifications. Check your connection and try again.',
     'تعذّر تشغيل الإشعارات. تأكد من اتصالك ثم حاول مرة أخرى.',
   ],
+  'err_on_the_way': [
+    'You have an order on its way. You can delete your account after it is delivered.',
+    'لديك طلب في الطريق. يمكنك حذف حسابك بعد توصيله.',
+  ],
+  'err_admin_account': [
+    'This account manages the store, so it cannot be deleted here.',
+    'هذا الحساب يدير المتجر، فلا يمكن حذفه من هنا.',
+  ],
   'err_photo': [
     'We could not use this photo. Try another one.',
     'تعذّر استخدام هذه الصورة. جرّب صورة أخرى.',
@@ -295,6 +303,35 @@ const strings = <String, List<String>>{
   'saved': ['Your profile is saved.', 'تم حفظ حسابك.'],
   'about': ['About Momma', 'عن Momma'],
   'sign_out': ['Sign out', 'تسجيل الخروج'],
+  'privacy': ['Privacy policy', 'سياسة الخصوصية'],
+  'privacy_accept': [
+    'By continuing, you accept our',
+    'بالمتابعة أنت توافق على',
+  ],
+  'delete_account': ['Delete account', 'حذف الحساب'],
+  'delete_intro': [
+    'This is permanent, and we cannot bring the account back. Here is what happens:',
+    'هذا الإجراء نهائي، ولا يمكننا استعادة الحساب بعده. إليك ما سيحدث:',
+  ],
+  'delete_point1': [
+    'We delete your account, name, phone, address, cart, favorites and reviews.',
+    'نحذف حسابك واسمك وهاتفك وعنوانك وسلتك ومفضلتك ومراجعاتك.',
+  ],
+  'delete_point2': [
+    'Orders that have not shipped are cancelled.',
+    'تُلغى الطلبات التي لم تخرج للتوصيل.',
+  ],
+  'delete_point3': [
+    'The store keeps past orders without your name or contact details.',
+    'يحتفظ المتجر بالطلبات السابقة دون اسمك أو بيانات التواصل معك.',
+  ],
+  'delete_confirm': ['Delete your account?', 'هل تريد حذف حسابك؟'],
+  'delete_confirm_text': [
+    'The account {email} will be deleted for good.',
+    'سيُحذف الحساب {email} نهائيًا.',
+  ],
+  'delete_keep': ['Keep my account', 'الإبقاء على حسابي'],
+  'delete_done': ['Your account is deleted.', 'تم حذف حسابك.'],
   'settings': ['Settings', 'الإعدادات'],
   'language': ['Language', 'اللغة'],
   'notifications': ['Notifications', 'الإشعارات'],

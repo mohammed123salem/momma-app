@@ -64,6 +64,8 @@ AppException _fromApi(DioException error) {
           'out_of_stock': 'err_stock',
           'forbidden': 'err_permission',
           'not_cancellable': 'err_cancel',
+          'order_on_the_way': 'err_on_the_way',
+          'admin_account': 'err_admin_account',
           'too_many_requests': 'err_many',
           'unauthenticated': 'err_permission',
           'email_not_verified': 'err_permission',

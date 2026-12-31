@@ -57,7 +57,7 @@ class AboutScreen extends StatelessWidget {
                 Text(context.tr('about_text2'), style: body),
                 const SizedBox(height: 14),
                 Text(
-                  context.tr('version', {'v': '3.3.1'}),
+                  context.tr('version', {'v': '3.4.1'}),
                   style: context.text.small,
                 ),
               ],

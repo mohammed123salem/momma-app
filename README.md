@@ -17,6 +17,7 @@ The demo runs in any browser. Sign in with Google or create an account with your
 - **Stock:** each size has its own quantity, and sold-out items cannot be ordered
 - **Admin screen:** add and edit products with photos, manage stock, and update order status
 - **Push notifications:** new orders reach the shop, and status changes reach the customer, in their language
+- **Privacy:** a plain-language policy in both languages, and account deletion inside the app
 - **Light and dark themes**
 - **Runs on** Android and the web, from one codebase
 

@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:momma_app/data/mock_products.dart';
+import 'package:momma_app/data/privacy_policy.dart';
 import 'package:momma_app/l10n/strings.dart';
 import 'package:momma_app/models/models.dart';
 import 'package:momma_app/screens/orders/order_timeline.dart';
@@ -73,6 +76,19 @@ void main() {
     expect(readNumber(' ٢٠٥ '), 205);
     expect(readNumber('12'), 12);
     expect(readNumber(''), isNull);
+  });
+
+  test('the privacy page on the website matches the app', () {
+    final page = File('web/privacy.html')
+        .readAsStringSync()
+        .replaceAll(RegExp('<a href="mailto:[^>]*>|</a>'), '');
+    for (final section in privacyPolicy) {
+      for (final text in [...section.title, ...section.body]) {
+        for (final line in text.split('\n')) {
+          expect(page, contains('>$line<'));
+        }
+      }
+    }
   });
 
   testWidgets('order timeline shows three steps', (tester) async {

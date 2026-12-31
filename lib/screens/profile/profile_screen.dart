@@ -15,7 +15,9 @@ import '../admin/admin_screen.dart';
 import '../auth/sign_in_screen.dart';
 import '../orders/orders_screen.dart';
 import 'about_screen.dart';
+import 'delete_account_screen.dart';
 import 'edit_profile_screen.dart';
+import 'privacy_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
@@ -105,6 +107,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
           'about',
           () => openScreen<void>(context, const AboutScreen()),
         ),
+        _buildItem(
+          Icons.privacy_tip_outlined,
+          'privacy',
+          () => openScreen<void>(context, const PrivacyScreen()),
+        ),
         // إخفاء الزر للترتيب بس. الحماية الحقيقية بقواعد Firestore.
         if (AuthService.instance.isAdmin)
           _buildItem(Icons.storefront_outlined, 'admin', _openAdmin),
@@ -140,6 +147,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
           outlined: true,
           onPressed: _signOut,
         ),
+        // المدير ما بيقدر يحذف حسابه من التطبيق، عشان المتجر ما يضل بدون مدير.
+        if (!AuthService.instance.isAdmin) ...[
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: () =>
+                openScreen<void>(context, const DeleteAccountScreen()),
+            child: Text(context.tr('delete_account')),
+          ),
+        ],
       ],
     );
   }

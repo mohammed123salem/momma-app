@@ -5,6 +5,7 @@ import '../../services/app_exception.dart';
 import '../../services/auth_service.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/common.dart';
+import '../profile/privacy_screen.dart';
 import 'after_sign_in.dart';
 import 'auth_layout.dart';
 
@@ -104,6 +105,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
           text: context.tr('have_account'),
           action: context.tr('sign_in'),
           onPressed: () => Navigator.pop(context),
+        ),
+        AuthLink(
+          text: context.tr('privacy_accept'),
+          action: context.tr('privacy'),
+          onPressed: () => openScreen<void>(context, const PrivacyScreen()),
         ),
       ],
     );

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../models/models.dart';
+import 'api_client.dart';
 import 'app_exception.dart';
 import 'notification_service.dart';
 import 'settings_service.dart';
@@ -195,6 +196,16 @@ class AuthService {
 
   Future<void> signOut() async {
     await NotificationService.instance.signOut(); // قبل ما نفقد الصلاحية
+    await _endSession();
+  }
+
+  // السيرفر بيمسح البيانات والحساب، وبعدها بننهي الجلسة على الجهاز.
+  Future<void> deleteAccount() => guard(() async {
+        await ApiClient.instance.post('/account/delete');
+        await _endSession();
+      });
+
+  Future<void> _endSession() async {
     currentUser = null;
     isAdmin = false;
     if (_googleReady) await GoogleSignIn.instance.signOut();
